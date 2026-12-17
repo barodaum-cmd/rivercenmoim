@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import worker from './dist/server/index.js'
-const db=new DatabaseSync('riversen.sqlite')
+const db=new DatabaseSync(process.env.RIVERCEN_DB || 'rivercen.sqlite')
 db.exec(readFileSync('drizzle/0000_board.sql','utf8').replace('CREATE TABLE posts','CREATE TABLE IF NOT EXISTS posts'))
 const env={DB:{prepare(sql){const st=db.prepare(sql);return{all:()=>({results:st.all()}),bind:(...args)=>({run:()=>({meta:st.run(...args)})})}}}}
 const origin=process.env.SITE_ORIGIN||'http://127.0.0.1:8317'
