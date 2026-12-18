@@ -118,10 +118,23 @@ function paint(){
  const regional=zoom<.86
  const map=(x,y,z=0)=>[(x-884)*1.4,(y-654)*1.4,z]
  const pins=[]
- if(regional){
+ // Shared terrain for all camera positions.
+ const fields=[[750,484],[699,521],[766,561],[712,588]].map(v=>map(...v))
+ const bends=[[685,-1500],[692,0],[699,300],[733,530],[746,640],[741,700],[710,778],[625,893],[596,972],[601,1050],[656,1300],[800,2200]]
+ const river=[bends[0]]
+ for(let i=1;i<bends.length;i++){
+  const [x,y]=bends[i-1],[X,Y]=bends[i]
+  const [a,b]=bends[Math.max(0,i-2)],[A,B]=bends[Math.min(i+1,bends.length-1)]
+  const m=(X-a)/(Y-b),n=(A-x)/(B-y)
+  for(let k=1;k<=18;k++){
+   const t=k/18
+   river.push([x+(X-x)*t*t*(3-2*t)+(Y-y)*t*(1-t)*((1-t)*m-t*n),y+(Y-y)*t])
+  }
+ }
+ const riverside=river.filter(([,y])=>y>397&&y<913).map(([x,y])=>map(x+56+1.6*Math.sin(y/19),y))
+ const shift=dx=>river.map(([x,y])=>[x+dx,y])
+ {
   const road=(col,size,pts)=>line(col,size*1.4,...pts.map(v=>map(...v)))
-  const river=[[685,-1500],[692,0],[699,300],[733,530],[746,640],[741,700],[710,778],[625,893],[596,972],[601,1050],[656,1300],[800,2200]]
-  const shift=dx=>river.map(([x,y])=>[x+dx,y])
   g.save();g.lineJoin='round';g.lineCap='round'
   g.fillStyle='#f6f3ec';g.fillRect(0,0,w,h)
   // Simplified blocks. Keep the river, parkland and the complex clear.
@@ -167,9 +180,15 @@ function paint(){
   for(const pts of [[[214,-100],[490,420],[515,665],[540,1450]],[[900,-500],[976,201],[1040,644],[1108,1400]],[[-180,1530],[610,1212],[1280,1000],[1960,795]]]){
    road('#dfc8a0',19,pts);road('#ffe7a8',15,pts)
   }
-  for(const pts of [[[-400,718],[515,703],[742,702],[1045,694],[1540,610]],[[805,130],[828,585],[810,713],[677,905]],[[952,320],[956,645],[1000,850],[1100,1100]]]){
-   road('#d1cbc0',12,pts);road('#fffdf9',9,pts)
+  for(const pts of [[[805,130],[809,480],[810,610],[811,702],[677,905]],[[952,320],[956,610],[956,702],[1000,850],[1100,1100]],[[810,610],[956,610]]]){
+   road('#c7c4bb',8,pts);road('#fdfcf8',6,pts)
   }
+  line('#e1ead5',8,...riverside)
+  line('#e7d4af',3.5,...riverside)
+  const bridge=[[-400,718],[515,703],[741,703],[956,703],[1045,694],[1540,610]]
+  road('#9ba4a5',14,bridge);road('#f9f7ee',11,bridge)
+  road('#d8b275',.85,bridge)
+
   for(const [pts,color] of [[blue,'#245594'],[olive,'#848225'],[teal,'#23968b']]){
    road('#fff',8,pts);road(color,4.4,pts)
   }
@@ -178,8 +197,7 @@ function paint(){
    oval(color,X,Y,0,14);oval('#fff',X,Y,0,8)
   }
   // Sports pitches on opposite banks
-  for(const [x,y] of [[750,484],[699,521],[766,561],[712,588]]){
-   const [X,Y]=map(x,y)
+  for(const [X,Y] of fields){
    rect('#f6ecd3',X-13,Y-33,26,66);rect('#569a70',X-11,Y-31,22,62)
    line('#fff',1,[X-11,Y],[X+11,Y]);oval('#faf7e8',X,Y,0,5);oval('#569a70',X,Y,0,4)
   }
@@ -201,11 +219,6 @@ function paint(){
   }
   faces.sort((a,b)=>a[0]-b[0]).forEach(([,v,col])=>{poly(col,...v);line(col,.85,...v,v[0])})
   poly('#6b985f',...rings[8])
-  for(let k=0;k<180;k++){
-   const a=k*2.4,r=Math.sqrt(random())*.87
-   const [x,y,z]=map(1384+275*r*Math.cos(a)-80*r*Math.sin(a),309+294*r*Math.sin(a),112*(1-r))
-   oval(k%2?'#407949':'#679a54',x,y,z+5,6+random()*6,1.2)
-  }
   // Small groups of residential buildings at neighbourhood scale.
   for(const [X,Y] of [[397,560],[282,820],[367,122],[863,410],[928,834],[1220,608],[1440,760],[1120,1158],[807,935],[223,710],[1065,316],[451,1080]]){
    for(let i=0;i<6;i++){
@@ -220,35 +233,6 @@ function paint(){
    [750,487,0,'중화체육공원','#376743'],[699,521,0,'이문수변공원','#376743'],
    [745,703,22,'이화교','#49535b'],[1384,309,112,'봉화산','#376743'],[698,288,0,'중랑천','#13698d'])
   if(w>620)pins.push([972,195,0,'⑦ 먹골역','#676616'],[930,1057,0,'경의중앙선 중랑역','#126e68'])
- }else{
- // Surrounding blocks and roads
- for(let x=-104;x<420;x+=54)for(let y=-340;y<330;y+=36){
-  if(x<98&&y>=-88&&y<80)continue
-  rect('#e3e3d9',x,y,51,33)
-  for(let j=0;j<12;j++){
-   const X=x+j%4*12+2,Y=y+Math.floor(j/4)*10+2
-   rect('#b6c0ba',X+1,Y+1,10,8)
-   rect(['#f5f1e5','#d1dad7','#e8e6dc'][Math.floor(random()*3)],X,Y,10,8)
-  }
- }
- rect('#91b984',-390,-480,282,960)
- rect('#72acb0',-224,-480,61,960)
- rect('#58999f',-219,-480,52,960)
- for(let i=0;i<470;i++)rect('#eaffff55',-222+random()*57,random()*610-305,.35,random()*9)
- rect('#dac9a9',-159,-440,4,880)
- rect('#d4bda3',-145,-440,4,880)
- rect('#737f81',-139,-440,10,880)
- rect('#f2e1ae',-134,-440,.4,880)
- rect('#b76e5e',-154,-64,12,40)
- for(let y of [-64,-44]){rect('#729a88',-153,y+1,10,18);rect('#fff',-153,y+10,10,.25)}
- for(const x of [-107,94])rect('#919b9e',x,-380,8,760)
- rect('#919b9e',-107,-65,208,7)
- rect('#899396',-370,59,800,18)
- for(let i=-330;i<340;i+=9){
-  for(let y of [64,72])rect('#eee',i,y,5,.28)
-  for(let x of [-103,97])rect('#eee',x,i,.28,5)
- }
- rect('#efd291',-355,68,780,.45)
  }
  rect('#dedbd0',-99,-59,193,118)
  rect('#96b87e',-95,-55,185,110)
@@ -257,10 +241,13 @@ function paint(){
  for(const x of [-49,1,48])line('#efe9d9',4,[x,-56],[x-3,0],[x,52])
  const walk=[[-98,-9],[-74,-7],[-51,-10],[-30,-8],[0,-9],[34,-18],[62,-17],[93,-15]]
  line('#f3ebda',5,...walk)
- line('#eee6d7',4,[-97,11],[-73,15],[-50,14],[-24,10],[1,11],[38,0],[47,-12])
- // Curved southeast boundary
- poly('#d8d6ca',[36,59],[39,44],[46,31],[60,22],[77,18],[94,18],[94,59])
- line('#697d71',1,[36,59],[39,44],[46,31],[60,22],[77,18],[94,18])
+ const gardenPath=[[-97,11],[-73,15],[-50,14],[-24,10],[1,11],[38,0],[47,-12]]
+ line('#eee6d7',4,...gardenPath)
+ const curve=[[36,59],[39,44],[46,31],[60,22],[77,18],[94,18]]
+ const southEdge=[[-94,50],[-75,55],[-52,52],[-26,55],[-8,51],[13,55],[32,53],...curve.slice(1).map(([x,y])=>[x-3,y-3])]
+ poly('#d8d6ca',...curve,[94,59])
+ line('#697d71',1,...curve)
+ line('#9bbc83',5,...southEdge)
  oval('#bf826a',69,41,0,14);oval('#708c99',69,41,0,12)
  for(const [x,y,r] of [[-70,3,10],[18,-4,7]]){
   oval('#e8d7ae',x,y,0,r+2);oval('#659eaf',x,y,0,r+1);oval('#75af5d',x,y,0,r)
@@ -274,10 +261,34 @@ function paint(){
    oval(col,x,y,r*1.75,r,1.2);oval('#e0ed9d40',x-r*.22,y,r*2.23,r*.71,.86)
   })
  }
- for(let i=-210;i<220;i+=5)for(const x of [-125,-119,-113,-147,-231])tree(x+random()*3,i,1.5+random()*2)
- for(let i=-92;i<89;i+=4)for(const y of [-55,55])if(y<0||i<34)tree(i,y+random()*2,1+random()*1.7)
- for(let i=-48;i<50;i+=4)for(const x of [-94,-51,0,89])if(Math.abs(i)>14&&(x<80||i<16))tree(x+random()*2,i,1+random()*1.4)
- for(let i=-88;i<43;i+=3)tree(i,(i<0?12:6)-random()*2,1+random()*1.3)
+ // Plant along the local tangent, leaving the bridge and courts clear.
+ if(!regional){
+  seed=1741
+  function belt(pts,step,spread,size,allow=()=>true){
+   let dist=0
+   for(let k=1;k<pts.length;k++){
+    const [x,y]=pts[k-1],[X,Y]=pts[k],dx=X-x,dy=Y-y,len=Math.hypot(dx,dy)
+    for(;dist<len;dist+=step*(.72+.62*random())){
+     const o=spread*(random()-.5),r=size*(.7+.5*random())
+     const a=x+(dx*dist-dy*o)/len,b=y+(dy*dist+dx*o)/len
+     if(allow(a,b))tree(a,b,r)
+    }
+    dist-=len
+   }
+  }
+  const clear=(x,y)=>Math.abs(y-68)>14&&!fields.some(([a,b])=>Math.abs(x-a)<17&&Math.abs(y-b)<37)
+  for(const side of [-1,1])for(const offset of [26,32,41]){
+   const edge=shift(side*offset).filter(([,y])=>y>397&&y<913).map(v=>map(...v))
+   belt(edge,offset===32?9:6,5,offset===41?2.9:2.2,clear)
+  }
+  belt(riverside,5,4.5,2.7,clear)
+  belt(southEdge,4.5,2.8,2.1,x=>Math.abs(x+48)>5&&Math.abs(x-1)>5)
+  belt([[-93,-54],[-65,-52],[-28,-55],[15,-53],[54,-55],[88,-52]],5,3,2)
+  belt([[-92,-46],[-89,-26],[-94,-15]],5,2,1.9)
+  belt([[-92,18],[-90,36],[-94,51]],4,2,1.7)
+  belt([[89,-47],[91,-30],[87,-20]],5,3,2)
+  belt(gardenPath.map(([x,y])=>[x,y+4]),4,2,1.65,x=>x<40&&Math.abs(x+51)>3&&Math.abs(x)>3)
+ }
  // Water garden, pavilion and shade sculpture
  for(let i=0;i<3;i++)for(let j=0;j<6;j++)oval(['#ece4d3','#7cb1ac','#548f92'][i],-42+j*4,2*Math.sin(j),0,6-i*.65)
  for(let x of [-41,-35,-29])obj(x,0,()=>{
