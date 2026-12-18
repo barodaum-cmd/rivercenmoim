@@ -427,7 +427,7 @@ function paint(){
     oval(['#555d67','#242933','#424952','#0b1721'][(i*7+k+4)%4],x+.08*Math.sin(k+i),y+.34*k+.08*Math.cos(i),0,.12+.065*Math.sin(3*i+k))
    }
   }
-  fountain(...basin[9],.71);fountain(...basin[32],.78)
+  fountain(...basin[9],.71);fountain(...basin[20],.78)
   obj(-18,1,()=>{
    line('#ffcf54',.41,[-18,1],[-18,1,3.4])
    for(let k=0;k<8;k++){
