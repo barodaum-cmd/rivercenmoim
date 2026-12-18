@@ -450,7 +450,7 @@ function paint(){
   }
  }
  function city(){
-  // Street markings, cars, skyline and lanterns at blue hour.
+  // Street markings, cars and lanterns.
   pathLine(daylight?'#838e99':'#424d68',13,[[-370,68],[210,68]])
   pathLine('#ffce79',.36,[[-370,68],[210,68]])
   for(let x=-370;x<210;x+=9)for(const y of [65,71])rect('#e9ecf2',x,y,4,.18)
@@ -463,13 +463,6 @@ function paint(){
     box(x,y,1.3,3.2,2,.98,0,[col,'#253251','#31435b'])
     for(const a of [-1.6,1.6])for(const b of [-1,1])oval('#232c41',x+a,y+b,.5,.52,1)
     glow(x+(k%2?-2.75:2.75),y,.9,3,'#fff7a7ed')
-   })
-  }
-  for(const y of [-84,99])for(let x=-100;x<=130;x+=20){
-   const h=8+Math.floor(random()*14)
-   obj(x,y,()=>{
-    box(x,y,0,16,14,h,0,['#8997b5','#556886','#424c69'],Math.ceil(h/3))
-    box(x+3,y,h,5,4,2,0,['#a3b4ca','#667390','#525d75'])
    })
   }
   for(const [x,y] of [[-75,-7.5],[-57,-8.6],[-47,8],[-33,-6.8],[-21,12],[-8,-7.5],[1,7],[14,-8],[38,6],[-84,58],[-45,58],[5,58],[46,58],[83,58]]){
