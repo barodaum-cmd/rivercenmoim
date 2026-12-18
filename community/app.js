@@ -420,10 +420,23 @@ function paint(){
   g.beginPath();g.roundRect(i-r,j-10,r*2,20,6);g.fill();g.fillStyle='white';g.fillText(name,i,j+.5)
  }
 }
-function stopSpin(){auto=false;$('#orbit').textContent='▷ 자동 회전'}
-let frame=0
-function spin(t){if(!auto)return;if(t-frame>40){angle+=.008;paint();frame=t}requestAnimationFrame(spin)}
-$('#orbit').onclick=()=>{if(auto)return stopSpin();auto=true;$('#orbit').textContent='Ⅱ 회전 정지';requestAnimationFrame(spin)}
+let frame=0,spinRequest=0,inView=false
+function syncSpin(){
+ cancelAnimationFrame(spinRequest)
+ if(auto&&inView)spinRequest=requestAnimationFrame(spin)
+}
+function setSpin(enabled){
+ auto=enabled
+ $('#orbit').textContent=auto?'Ⅱ 회전 정지':'▷ 자동 회전'
+ syncSpin()
+}
+function stopSpin(){setSpin(false)}
+function spin(t){
+ if(!auto||!inView)return
+ if(t-frame>40){angle+=.008;paint();frame=t}
+ spinRequest=requestAnimationFrame(spin)
+}
+$('#orbit').onclick=()=>setSpin(!auto)
 buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'],i=>{stopSpin();view=i===4?0:i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-32,0,2,8,.25],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42],[-20,1,38,.08,0]][i];paint()})
 $('#reset').onclick=()=>$('#places button').click()
 function scale(n){if(n<1&&zoom<=.08)return
@@ -442,6 +455,11 @@ cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();if(['ArrowUp',
 $('#wide').onclick=$('#exit').onclick=()=>{let full=viewer.classList.toggle('full');$('#exit').hidden=!full;document.body.style.overflow=full?'hidden':'';paint()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('full'))$('#exit').click()})
 new ResizeObserver(paint).observe(cv)
+new IntersectionObserver(([entry])=>{
+ inView=entry.isIntersecting
+ syncSpin()
+}).observe(cv)
+setSpin(true)
 const subjects=[
 ['단지 전경',['sky','중랑천과 리버센을 한눈에'],['above','하늘에서 본 여덟 개 동']],
 ['수경 정원',['pine','소나무 아래 분수'],['shade','연못 옆 그늘 쉼터'],['chairs','정원의 빨간 의자'],['lounge','창가에 앉아 보는 정원'],['dusk','해 질 무렵의 연못']],
