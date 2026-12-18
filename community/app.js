@@ -431,6 +431,22 @@ function paint(){
    })
   }
   if(garden){
+   // Small planting islands between the apartment entrances.
+   for(const [cx,cy] of [[-82,20],[-72,22],[-62,21],[-46,21],[-36,23],[-26,22],[-16,23],[-4,20],[-77,-15],[-45,-14],[-22,-15],[-8,-15]]){
+    pathLine('#d3c6b2',3.1,[[cx-2.7,cy],[cx+2.7,cy-.4]])
+    pathLine('#39665b',2.7,[[cx-2.7,cy],[cx+2.7,cy-.4]])
+    tree(cx-2,cy,1.3+random()*.7);tree(cx+.6,cy-.5,.95+random()*.6)
+    for(let i=0;i<8;i++){
+     const x=cx-3+i*.88,y=cy+.5+.26*Math.sin(i*2)
+     obj(x,y,()=>{
+      bead(x,y,.45,.64,'#214c4a',i%2?'#90c779':'#5ca880',.84)
+      for(let n=-1;n<=1;n++)oval(i%2?'#ffd4bb':'#f498ad',x+n*.29,y,.87-n*n*.16,.105,1)
+     })
+    }
+   }
+   for(const [x,y] of [[-75,13],[-48,12.3],[-10,14.5],[-33,-9.6]]){
+    for(let k=-3;k<=3;k++)rect('#f6edd4',x-1.25,y+k*.55,2.5,.28)
+   }
    for(let i=0;i<17;i++){
     const x=-89+i*6,y=-21
     obj(x,y,()=>{
@@ -456,7 +472,12 @@ function paint(){
   oval('#263f3838',x+1,y+1,0,r*1.3)
   obj(x,y,()=>{
    line('#665541',.32,[x,y],[x,y,r*1.8])
-   if(garden)bead(x,y,r*1.75,r,'#194354','#a1cf72',1.15);else oval(col,x,y,r*1.75,r,1.2);oval('#e0ed9d40',x-r*.22,y,r*2.23,r*.71,.86)
+   if(garden){
+    const tip=tint<.33?'#72c49c':tint<.68?'#a1cf72':'#ced87e'
+    bead(x,y,r*1.8,r,'#194354',tip,1.08)
+    for(const d of [-1,1])bead(x+d*r*.58,y,r*1.49,r*.57,'#214b4c',tip)
+    bead(x,y,r*2.17,r*.74,'#32655b',tip)
+   }else{oval(col,x,y,r*1.75,r,1.2);oval('#e0ed9d40',x-r*.22,y,r*2.23,r*.71,.86)}
   })
  }
  // Plant along the local tangent, leaving the bridge and courts clear.
