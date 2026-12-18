@@ -119,7 +119,7 @@ function paint(){
  const narrow=view===0&&w/h<1.8
  const base=Math.min((w-20)/(narrow?325:278),(h-91)/(view===0?194:232))
  const fit=Math.min((w-22)/(1.4*(1697*Math.abs(c)+1253*Math.abs(s))),(h-108)/(tilt*1.4*(1253*Math.abs(c)+1697*Math.abs(s))))
- const u=view===1&&zoom>=.86?Math.min(w/99,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
+ const u=view===1&&zoom>=.86?Math.min(w/109,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
  const cx=(tx-(narrow?28:0))*(1-far)-49*far,cy=ty*(1-far)-39*far,cz=tz*(1-far)
  function point(x,y,z=0){return [w/2+((x-cx)*c-(y-cy)*s)*u,h/2+(((x-cx)*s+(y-cy)*c)*tilt-(z-cz)*up)*u]}
  function path(a){g.beginPath();for(const v of a)g.lineTo(...point(...v))}
@@ -274,15 +274,22 @@ function paint(){
   const fill=g.createRadialGradient(a-R*.3,b-R*.4,0,a,b,R*1.1)
   fill.addColorStop(0,top);fill.addColorStop(1,base);oval(fill,x,y,z,r,q)
  }
- const north=[[-98,-9],[-83,-10],[-56,-12],[-48,-9],[-24,-10],[-11,-10],[1,-13],[28,-13],[48,-17],[93,-15]]
- const south=[[-98,9],[-82,12],[-66,14],[-49,12],[-33,15],[-12,15],[3,10],[25,10],[43,1],[75,5],[94,2]]
- for(const path of [north,south]){
-  pathLine('#dbd9c8',5.6,path);pathLine('#797f93',4.9,path)
-  for(let i=1;i<path.length;i++){
-   const [x,y]=path[i-1],[X,Y]=path[i]
-   for(let a=.08;a<1;a+=.17)line('#e3d9b4',.13,[x+(X-x)*a,y+(Y-y)*a],[x+(X-x)*(a+.06),y+(Y-y)*(a+.06)])
-  }
+ // A single closed road around the courtyard, inside the apartment boundary.
+ g.save()
+ g.beginPath()
+ g.moveTo(...point(-76,-11))
+ for(const [a,b,x,y,X,Y] of [
+  [-57,-11,-34,-11,-4,-11],
+  [13,-11,13,15,-4,15],
+  [-26,15,-54,15,-76,15],
+  [-92,15,-92,-11,-76,-11]
+ ])g.bezierCurveTo(...point(a,b),...point(x,y),...point(X,Y))
+ g.closePath()
+ for(const [color,width] of [['#dbd9c8',5.6],['#797f93',4.9],['#e3d9b4',.13]]){
+  if(width<1)g.setLineDash([1.4*u,2.6*u])
+  g.strokeStyle=color;g.lineWidth=Math.max(.45,width*u);g.stroke()
  }
+ g.restore()
  function gardenScene(){
   const track=Array.from({length:65},(_,i)=>{
    const t=i*Math.PI/32
@@ -432,7 +439,7 @@ function paint(){
   }
   if(garden){
    // Small planting islands between the apartment entrances.
-   for(const [cx,cy] of [[-82,20],[-72,22],[-62,21],[-46,21],[-36,23],[-26,22],[-16,23],[-4,20],[-77,-15],[-45,-14],[-22,-15],[-8,-15]]){
+   for(const [cx,cy] of [[-82,20],[-72,22],[-62,21],[-46,21],[-36,23],[-26,22],[-16,23],[-4,20],[-77,-17],[-45,-17],[-22,-17],[-8,-17]]){
     pathLine('#d3c6b2',3.1,[[cx-2.7,cy],[cx+2.7,cy-.4]])
     pathLine('#39665b',2.7,[[cx-2.7,cy],[cx+2.7,cy-.4]])
     tree(cx-2,cy,1.3+random()*.7);tree(cx+.6,cy-.5,.95+random()*.6)
@@ -444,17 +451,8 @@ function paint(){
      })
     }
    }
-   for(const [x,y] of [[-75,13],[-48,12.3],[-10,14.5],[-33,-9.6]]){
+   for(const [x,y] of [[-74,15],[-48,15],[-10,15],[-33,-11]]){
     for(let k=-3;k<=3;k++)rect('#f6edd4',x-1.25,y+k*.55,2.5,.28)
-   }
-   for(let i=0;i<17;i++){
-    const x=-89+i*6,y=-21
-    obj(x,y,()=>{
-     box(x,y,0,5.9,6,8,0,['#9caec7','#526385','#31405a'],3)
-     box(x,y+3,2.65,5.9,1.7,.22,0,['#c7d8e5','#7995bc','#35415f'])
-     box(x,y+3,.1,4.8,.1,2.5,0,['#ffe2a3',i%3?'#ffd492':'#86c8d6','#484e64'])
-     for(let n=-2;n<3;n++)line('#414f69',.15,[x+n,y+3.1],[x+n,y+3.1,2.7])
-    })
    }
   }
  }
