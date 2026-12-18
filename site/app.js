@@ -61,23 +61,40 @@ const towers=[
  [108,-72,32,25,[[0,19],[105,14],[220,15]]]
 ]
 const surfaces=new Map()
+// Rivercen follows Seoul time (UTC+9), regardless of the visitor's time zone.
+function isSeoulDay(ms){
+ const hour=(new Date(ms).getUTCHours()+9)%24
+ return hour>=7&&hour<19
+}
+let daylight=isSeoulDay(Date.now()),lightTimer
+function syncDaylight(){
+ clearTimeout(lightTimer)
+ const now=Date.now(),next=isSeoulDay(now)
+ if(next!==daylight){
+  daylight=next
+  surfaces.clear()
+  paint()
+ }
+ lightTimer=setTimeout(syncDaylight,60000-now%60000)
+}
+
 function facade(n,bays,shade,end){
  const key=[n,bays,shade,end].join()
  if(surfaces.has(key))return surfaces.get(key)
  const tile=document.createElement('canvas'),p=tile.getContext('2d')
  tile.width=bays*32;tile.height=n*24
- p.fillStyle='#b1bed6';p.fillRect(0,0,tile.width,tile.height)
+ p.fillStyle=daylight?'#e1e8e8':'#b1bed6';p.fillRect(0,0,tile.width,tile.height)
  for(let j=0;j<bays;j++){
   const x=j*32,dark=!end&&(j===1||j===2)
   p.fillStyle=dark?'#56616e':end?'#e1e4e5':'#bec8cd'
   p.fillRect(x+3,5,26,n*24)
   for(let i=0;i<n;i++){
    const y=i*24
-   p.fillStyle=i>=n-3?'#606975':dark?'#465362':end?'#98a9c7':'#94a9c5'
+   p.fillStyle=i>=n-3?'#606975':dark?'#465362':daylight?(end?'#d0dddf':'#dee6e7'):end?'#98a9c7':'#94a9c5'
    p.fillRect(x,y+4,32,22)
    if(end&&j!==1)continue
    const a=end?11:4,b=end?10:24
-   p.fillStyle=(j*31+i*17+i*j*3)%11<3?'#ffdb98':['#526474','#344451','#657886','#405264'][(i*13+j*3+i*j)%4]
+   p.fillStyle=daylight?['#84b7cc','#6391ac','#a2d2e1','#507892'][(i*13+j*3+i*j)%4]:(j*31+i*17+i*j*3)%11<3?'#ffdb98':['#526474','#344451','#657886','#405264'][(i*13+j*3+i*j)%4]
    p.fillRect(x+a,y+7,b,14)
    p.fillStyle='#192e40';p.fillRect(x+a,y+7,b,2)
    p.fillStyle='#ffffff99';p.fillRect(x+16,y+8,1,13)
@@ -246,6 +263,7 @@ function paint(){
   g.save();g.lineCap='round';g.lineJoin='round';line(color,width,...pts);g.restore()
  }
  function glow(x,y,z,r,color){
+  if(daylight)return
   const [a,b]=point(x,y,z),R=r*u
   const light=g.createRadialGradient(a,b,0,a,b,R)
   light.addColorStop(0,color);light.addColorStop(1,'rgba(255,181,90,0)')
@@ -267,7 +285,7 @@ function paint(){
   [-92,15,-92,-11,-76,-11]
  ])g.bezierCurveTo(...point(a,b),...point(x,y),...point(X,Y))
  g.closePath()
- for(const [color,width] of [['#dbd9c8',5.6],['#797f93',4.9],['#e3d9b4',.13]]){
+ for(const [color,width] of [['#dbd9c8',5.6],[daylight?'#949c9f':'#797f93',4.9],['#e3d9b4',.13]]){
   if(width<1)g.setLineDash([1.4*u,2.6*u])
   g.strokeStyle=color;g.lineWidth=Math.max(.45,width*u);g.stroke()
  }
@@ -390,13 +408,13 @@ function paint(){
    const a=n*Math.PI/24
    return [-30+4.38*Math.cos(a)+.36*Math.sin(3*a),2.6+2.75*Math.sin(a)-.78*Math.cos(a)]
   })
-  pathLine('#dfc29a',.82,pool);poly('#225466',...pool)
+  pathLine('#dfc29a',.82,pool);poly(daylight?'#328996':'#225466',...pool)
   for(const [x,y] of pool.slice(0,-1))oval('#887768',x,y,0,.19)
-  oval('#28758a',-30,2.65,0,2.55)
+  oval(daylight?'#50afba':'#28758a',-30,2.65,0,2.55)
   fountain(-30,2.6,1.38)
   obj(-38,1.8,()=>{
    box(-38,1.8,0,5.8,3.3,2.6,-.25,['#faefd6','#536f81','#263754'])
-   for(let k=-2;k<=2;k++)box(-38+k,3.4-k*.25,.25,.8,.14,2,-.25,['#fff','#ffda91','#925f49'])
+   for(let k=-2;k<=2;k++)box(-38+k,3.4-k*.25,.25,.8,.14,2,-.25,['#fff',daylight?'#94d2e3':'#ffda91',daylight?'#467998':'#925f49'])
    box(-38,1.8,2.6,6.4,4,.35,-.25,['#faf4e1','#ced5df','#838fa5'])
    for(let k=0;k<4;k++)box(-40+k,2-k*.25,3,.87,2,.06,-.25,['#42516d','#293d4b','#465070'])
   })
@@ -433,7 +451,7 @@ function paint(){
  }
  function city(){
   // Street markings, cars, skyline and lanterns at blue hour.
-  pathLine('#424d68',13,[[-370,68],[210,68]])
+  pathLine(daylight?'#838e99':'#424d68',13,[[-370,68],[210,68]])
   pathLine('#ffce79',.36,[[-370,68],[210,68]])
   for(let x=-370;x<210;x+=9)for(const y of [65,71])rect('#e9ecf2',x,y,4,.18)
   for(const x of [-105,95])for(let j=0;j<10;j++)rect('#faf1de',x,61.8+j*1.26,5,.58)
@@ -455,9 +473,9 @@ function paint(){
    })
   }
   for(const [x,y] of [[-75,-7.5],[-57,-8.6],[-47,8],[-33,-6.8],[-21,12],[-8,-7.5],[1,7],[14,-8],[38,6],[-84,58],[-45,58],[5,58],[46,58],[83,58]]){
-   oval('#ffcc7340',x,y,0,2.2)
+   if(!daylight)oval('#ffcc7340',x,y,0,2.2)
    obj(x,y,()=>{
-    line('#303451',.21,[x,y],[x,y,3.4]);oval('#fff8cf',x,y,3.55,.32,1.3)
+    line('#303451',.21,[x,y],[x,y,3.4]);oval(daylight?'#d9e1e6':'#fff8cf',x,y,3.55,.32,1.3)
     oval('#3f405d',x,y,3.98,.53);glow(x,y,3.55,2.35,'#ffca63bc')
    })
   }
@@ -580,9 +598,13 @@ function paint(){
   }
   if(view===0)labels.push([x,y,H+5,id+'동'])
  }
- if(!regional){
+ if(!regional||!daylight){
   const wash=g.createLinearGradient(0,0,0,h)
-  wash.addColorStop(0,'#20336788');wash.addColorStop(.6,'#39468040');wash.addColorStop(1,'#283b697a')
+  if(daylight){
+   wash.addColorStop(0,'#fff5c527');wash.addColorStop(1,'#c4faff0a')
+  }else{
+   wash.addColorStop(0,'#20336788');wash.addColorStop(.6,'#39468040');wash.addColorStop(1,'#283b697a')
+  }
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
@@ -681,6 +703,9 @@ new IntersectionObserver(([entry])=>{
  syncSpin()
 }).observe(cv)
 setSpin(true)
+syncDaylight()
+document.addEventListener('visibilitychange',syncDaylight)
+window.addEventListener('pageshow',syncDaylight)
 const subjects=[
 ['단지 전경',['sky','중랑천과 리버센을 한눈에'],['above','하늘에서 본 여덟 개 동']],
 ['수경 정원',['pine','소나무 아래 분수'],['shade','연못 옆 그늘 쉼터'],['chairs','정원의 빨간 의자'],['dusk','해 질 무렵의 연못']],
