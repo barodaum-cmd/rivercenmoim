@@ -113,10 +113,15 @@ function paint(){
  if(!w||!h)return
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
  g.setTransform(d,0,0,d,0,0)
- const c=Math.cos(angle),s=Math.sin(angle),tilt=view===0?.71:.56,up=Math.sqrt(1-tilt*tilt)
+ const c=Math.cos(angle),s=Math.sin(angle)
+ const far=Math.max(0,Math.min(1,(.86-zoom)/.78))
+ const tilt=(view===0?.71:.56)*(1-far)+(w<550?.96:.82)*far,up=Math.sqrt(1-tilt*tilt)
  const narrow=view===0&&w/h<1.8
- const u=Math.min((w-20)/(narrow?325:278),(h-91)/(view===0?194:232))*zoom
- function point(x,y,z=0){return [w/2+((x-tx+(narrow?28:0))*c-(y-ty)*s)*u,h/2+(((x-tx+(narrow?28:0))*s+(y-ty)*c)*tilt-(z-tz)*up)*u]}
+ const base=Math.min((w-20)/(narrow?325:278),(h-91)/(view===0?194:232))
+ const fit=Math.min((w-22)/(1.4*(1697*Math.abs(c)+1253*Math.abs(s))),(h-108)/(tilt*1.4*(1253*Math.abs(c)+1697*Math.abs(s))))
+ const u=zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
+ const cx=(tx-(narrow?28:0))*(1-far)-49*far,cy=ty*(1-far)-39*far,cz=tz*(1-far)
+ function point(x,y,z=0){return [w/2+((x-cx)*c-(y-cy)*s)*u,h/2+(((x-cx)*s+(y-cy)*c)*tilt-(z-cz)*up)*u]}
  function path(a){g.beginPath();for(const v of a)g.lineTo(...point(...v))}
  function poly(col,...a){path(a);g.fillStyle=col;g.fill()}
  function rect(col,x,y,l,b){poly(col,[x,y],[x+l,y],[x+l,y+b],[x,y+b])}
@@ -127,6 +132,98 @@ function paint(){
  let seed=374
  function random(){seed=seed*16807%2147483647;return seed/2147483647}
  g.fillStyle='#c8d6c2';g.fillRect(0,0,w,h)
+ // Reference frame: 1697 × 1253, north up. Model units are illustrative.
+ const regional=zoom<.86
+ const map=(x,y,z=0)=>[(x-884)*1.4,(y-654)*1.4,z]
+ const pins=[]
+ if(regional){
+  const road=(col,size,pts)=>line(col,size*1.4,...pts.map(v=>map(...v)))
+  const river=[[685,-1500],[692,0],[699,300],[733,530],[746,640],[741,700],[710,778],[625,893],[596,972],[601,1050],[656,1300],[800,2200]]
+  const shift=dx=>river.map(([x,y])=>[x+dx,y])
+  g.save();g.lineJoin='round';g.lineCap='round'
+  g.fillStyle='#f6f3ec';g.fillRect(0,0,w,h)
+  // Simplified blocks. Keep the river, parkland and the complex clear.
+  for(let i=-16;i<40;i++)for(let j=-11;j<36;j++){
+   const X=i*72+16,Y=j*53+13
+   const [px,py]=point(...map(X,Y))
+   if(px< -150*u||px>w+150*u||py< -150*u||py>h+150*u)continue
+   rect(['#e3dfd5','#e0e3dd','#eae4da'][(i*i+j*j)%3],...map(X,Y).slice(0,2),93,67)
+   for(let n=0;n<5;n++){
+    const x=X+4+n%3*21,y=Y+4+Math.floor(n/3)*22
+    rect(n%2?'#d2d6d1':'#f5f4ed',...map(x,y).slice(0,2),22,21)
+   }
+  }
+  road('#c3dca8',106,river)
+  for(const dx of [-48,48]){
+   road('#fff4da',12,shift(dx));road('#e8b47b',7,shift(dx))
+   road('#fbf3d6',3,shift(dx*.76))
+  }
+  road('#6bb3c9',39,river);road('#88c9da',34,river)
+  for(let k=0;k<65;k++){
+   const Y=k*10-25,X=Y<300?696:696+(Y-300)*.147
+   road('#ffffff66',1,[[X-6+9*Math.sin(k),Y],[X-6+9*Math.sin(k),Y+4]])
+  }
+  // Arterials and rail corridors
+  const blue=[[460,-480],[475,35],[524,202],[535,592],[515,687],[353,990],[65,1550]]
+  const olive=[[928,-260],[972,195],[1040,644],[1063,785],[1150,851],[1284,941],[1326,1030],[1388,1480]]
+  const teal=[[-250,1390],[613,1140],[930,1057],[1120,1010],[1298,965],[1425,920],[1590,784],[2000,695]]
+  for(const pts of [[[214,-100],[490,420],[515,665],[540,1450]],[[900,-500],[976,201],[1040,644],[1108,1400]],[[-180,1530],[610,1212],[1280,1000],[1960,795]]]){
+   road('#dfc8a0',19,pts);road('#ffe7a8',15,pts)
+  }
+  for(const pts of [[[-400,718],[515,703],[742,702],[1045,694],[1540,610]],[[805,130],[828,585],[810,713],[677,905]],[[952,320],[956,645],[1000,850],[1100,1100]]]){
+   road('#d1cbc0',12,pts);road('#fffdf9',9,pts)
+  }
+  for(const [pts,color] of [[blue,'#245594'],[olive,'#848225'],[teal,'#23968b']]){
+   road('#fff',8,pts);road(color,4.4,pts)
+  }
+  for(const [x,y,color] of [[515,687,'#245594'],[1040,644,'#848225'],[972,195,'#848225'],[1326,1030,'#848225'],[1298,965,'#23968b'],[930,1057,'#23968b']]){
+   const [X,Y]=map(x,y)
+   oval(color,X,Y,0,14);oval('#fff',X,Y,0,8)
+  }
+  // Sports pitches on opposite banks
+  for(const [x,y] of [[750,484],[699,521],[766,561],[712,588]]){
+   const [X,Y]=map(x,y)
+   rect('#f6ecd3',X-13,Y-33,26,66);rect('#569a70',X-11,Y-31,22,62)
+   line('#fff',1,[X-11,Y],[X+11,Y]);oval('#faf7e8',X,Y,0,5);oval('#569a70',X,Y,0,4)
+  }
+  // Bonghwasan relief, with an irregular wooded ridge and nested slopes.
+  const rings=[]
+  for(let k=0;k<=8;k++){
+   const ring=[],r=1-k/9
+   for(let j=0;j<32;j++){
+    const a=j*Math.PI/16,b=r*(1+.08*Math.cos(5*a)+.06*Math.sin(9*a))
+    ring.push(map(1384+275*b*Math.cos(a)-80*b*Math.sin(a),309+294*b*Math.sin(a),112*(1-r)))
+   }
+   rings.push(ring)
+  }
+  poly('#bed6a6',...rings[0])
+  const faces=[]
+  for(let k=1;k<rings.length;k++)for(let j=0;j<32;j++){
+   const n=(j+1)%32,A=rings[k-1][j],B=rings[k-1][n]
+   faces.push([A[0]*s+A[1]*c,[A,B,rings[k][n],rings[k][j]],'hsl(102 29% '+(72-k*2+7*Math.sin(j*Math.PI/16-1))+ '%)'])
+  }
+  faces.sort((a,b)=>a[0]-b[0]).forEach(([,v,col])=>{poly(col,...v);line(col,.85,...v,v[0])})
+  poly('#6b985f',...rings[8])
+  for(let k=0;k<180;k++){
+   const a=k*2.4,r=Math.sqrt(random())*.87
+   const [x,y,z]=map(1384+275*r*Math.cos(a)-80*r*Math.sin(a),309+294*r*Math.sin(a),112*(1-r))
+   oval(k%2?'#407949':'#679a54',x,y,z+5,6+random()*6,1.2)
+  }
+  // Small groups of residential buildings at neighbourhood scale.
+  for(const [X,Y] of [[397,560],[359,848],[466,122],[863,410],[928,834],[1192,563],[1440,760],[1120,1158],[807,935],[223,710],[1210,232],[511,1080]]){
+   for(let i=0;i<6;i++){
+    const [x,y]=map(X+i%3*28,Y+Math.floor(i/3)*29)
+    const H=21+random()*35
+    obj(x,y,()=>box(x,y,0,28,13,H,-.15,['#fffef8','#dae0e0','#b2c0c4']))
+   }
+  }
+  g.restore()
+  pins.push([884,654,96,'리버센','#6c2b18'],[1040,644,0,'⑦ 중화역','#676616'],[515,687,0,'① 신이문역','#214c88'],
+   [1298,965,0,'경의중앙선 상봉역','#126e68'],[1326,1030,0,'⑦ 상봉역','#676616'],
+   [750,487,0,'중화체육공원','#376743'],[699,521,0,'이문수변공원','#376743'],
+   [745,703,22,'이화교','#49535b'],[1384,309,112,'봉화산','#376743'],[698,288,0,'중랑천','#13698d'])
+  if(w>620)pins.push([972,195,0,'⑦ 먹골역','#676616'],[930,1057,0,'경의중앙선 중랑역','#126e68'])
+ }else{
  // Surrounding blocks and roads
  for(let x=-104;x<420;x+=54)for(let y=-340;y<330;y+=36){
   if(x<98&&y>=-88&&y<80)continue
@@ -155,6 +252,7 @@ function paint(){
   for(let x of [-103,97])rect('#eee',x,i,.28,5)
  }
  rect('#efd291',-355,68,780,.45)
+ }
  rect('#dedbd0',-99,-59,193,118)
  rect('#96b87e',-95,-55,185,110)
  rect('#e0ddce',-92,-52,179,104)
@@ -224,7 +322,7 @@ function paint(){
  }
  for(const [id,x,y,n,wings] of towers){
   const H=n*2.9
-  if(view===1||((view===2||view===3)&&((x-tx)*s+(y-ty)*c)>0))continue
+  if(!regional&&(view===1||((view===2||view===3)&&((x-tx)*s+(y-ty)*c)>0)))continue
   const parts=[[x,y,11,11,0]]
   for(const [deg,L] of wings){
    const a=deg*Math.PI/180
@@ -246,6 +344,48 @@ function paint(){
  }
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
  g.font='600 '+(w<550?9:12)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+ if(regional){
+  const compact=w<600,occupied=[]
+  const bounds=cv.getBoundingClientRect()
+  for(const el of viewer.querySelectorAll('.tools,.zooms,#places,#exit:not([hidden])')){
+   const b=el.getBoundingClientRect()
+   occupied.push([b.left-bounds.left-3,b.top-bounds.top-3,b.right-bounds.left+3,b.bottom-bounds.top+3])
+  }
+  g.font='bold '+(compact?11:13)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+  const badges=[]
+  for(const [x,y,z,name,color] of pins){
+   const [a,b]=point(...map(x,y,z))
+   if(a<0||a>w||b<0||b>h)continue
+   const r=Math.ceil(g.measureText(name).width/2)+(compact?6:9),t=compact?10:12
+   const side=name==='중화체육공원'?1:name==='이문수변공원'?-1:0
+   const down=name==='이화교'||name==='⑦ 상봉역'||side===-1?1:-1
+   if(compact&&zoom===.08&&Math.abs(angle)<.001){
+    const slots=[[.51,-27],[.69,3],[.17,8],[.63,94],[.71,122],[.52,-64],[.17,-36],[.42,42],[.78,-103],[.24,-104]]
+    const [fraction,offset]=slots[badges.length]
+    const i=Math.min(w-r-5,Math.max(r+5,w*fraction)),j=h/2+offset*Math.min(1.22,h/465)
+    badges.push({a,b,i,j,r,t,name,color});continue
+   }
+   let found=false
+   for(const dy of [18,-18,44,-44,70,-70,96,-96,122,-122]){
+    for(const dx of [side*r,0,r,-r,r+28,-r-28,r+60,-r-60]){
+     const i=Math.min(w-r-4,Math.max(r+4,a+dx)),j=b+dy*down
+     if(j<t+3||j>h-t-3||occupied.some(([l,m,q,n])=>i+r+3>l&&i-r-3<q&&j+t+3>m&&j-t-3<n))continue
+     occupied.push([i-r,j-t,i+r,j+t])
+     badges.push({a,b,i,j,r,t,name,color});found=true;break
+    }
+    if(found)break
+   }
+  }
+  for(const {a,b,i,j,color} of badges){
+   g.beginPath();g.moveTo(a,b);g.lineTo(i,j);g.lineWidth=1.4;g.strokeStyle=color;g.stroke()
+   g.beginPath();g.arc(a,b,3.5,0,Math.PI*2);g.fillStyle=color;g.fill();g.strokeStyle='white';g.stroke()
+  }
+  for(const {i,j,r,t,name,color} of badges){
+   g.beginPath();g.roundRect(i-r,j-t,r*2,t*2,5);g.fillStyle=color;g.fill()
+   g.fillStyle='#fff';g.fillText(name,i,j+.5)
+  }
+  return
+ }
  const used=[]
  for(const [x,y,z,name] of labels){
   const [i,j]=point(x,y,z),r=g.measureText(name).width/2+(w<550?3:6)
@@ -258,9 +398,15 @@ function stopSpin(){auto=false;$('#orbit').textContent='▷ 자동 회전'}
 let frame=0
 function spin(t){if(!auto)return;if(t-frame>40){angle+=.008;paint();frame=t}requestAnimationFrame(spin)}
 $('#orbit').onclick=()=>{if(auto)return stopSpin();auto=true;$('#orbit').textContent='Ⅱ 회전 정지';requestAnimationFrame(spin)}
-buttons('#places',['단지 전경','정원','산책로','물가'],i=>{stopSpin();view=i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-32,0,2,8,.25],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42]][i];paint()})
+buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'],i=>{stopSpin();view=i===4?0:i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-32,0,2,8,.25],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42],[-20,1,38,.08,0]][i];paint()})
 $('#reset').onclick=()=>$('#places button').click()
-function scale(n){zoom=Math.min(10,Math.max(.55,zoom*n));paint()}
+function scale(n){if(n<1&&zoom<=.08)return
+ const next=zoom<=1&&n<1||zoom<.86?zoom+(n<1?-1:1)*(Math.abs(n-1)>.15?.16:.08):zoom*n
+ if(next<=.081){$('#places button:last-child').click();return}
+ zoom=Math.min(10,next)
+ if(zoom<.86&&view!==0){view=0;tx=-20;ty=1;tz=38}
+ if(view===0)Array.from($('#places').children).forEach((el,k)=>el.classList.toggle('selected',k===(zoom<.86?4:0)))
+ paint()}
 $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn').onclick=()=>{angle+=Math.PI/4;paint()}
 cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
 cv.onpointerdown=e=>{stopSpin();cv.setPointerCapture(e.pointerId);drag=[e.clientX,angle]}
