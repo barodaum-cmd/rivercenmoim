@@ -31,72 +31,201 @@ $('form').onsubmit=async e=>{e.preventDefault();let form=e.target,obj=Object.fro
 }
 
 const cv=$('canvas'),g=cv.getContext('2d'),viewer=$('.viewer')
-let angle=.36,zoom=1,tx=0,ty=0,tz=3,auto=false,drag=null
+// Approximate footprints from the two aerial views. East +x, south +y.
+// Each wing starts at the core, with its own bearing and length.
+const towers=[
+ [101,-72,-26,26,[[0,19],[105,14],[220,15]]],
+ [102,-25,-29,32,[[0,22],[102,15],[230,10]]],
+ [103,23,-31,35,[[122,17],[-58,16],[212,11]]],
+ [104,67,-35,30,[[-5,19],[175,18]]],
+ [105,73,6,14,[[-5,21],[175,19]]],
+ [106,23,25,35,[[122,19],[-58,20],[212,12]]],
+ [107,-25,33,32,[[0,22],[102,15],[230,10]]],
+ [108,-72,32,26,[[0,19],[105,14],[220,15]]]
+]
+const surfaces=new Map()
+function facade(n,bays,shade,end){
+ const key=[n,bays,shade,end].join()
+ if(surfaces.has(key))return surfaces.get(key)
+ const tile=document.createElement('canvas'),p=tile.getContext('2d')
+ tile.width=bays*32;tile.height=n*24
+ p.fillStyle='#eff1ec';p.fillRect(0,0,tile.width,tile.height)
+ for(let j=0;j<bays;j++){
+  const x=j*32,dark=!end&&(j===1||j===2)
+  p.fillStyle=dark?'#56616e':end?'#e1e4e5':'#bec8cd'
+  p.fillRect(x+3,5,26,n*24)
+  for(let i=0;i<n;i++){
+   const y=i*24
+   p.fillStyle=i>=n-3?'#606975':dark?'#465362':end?'#dee2e2':'#cdd4d5'
+   p.fillRect(x,y+4,32,22)
+   if(end&&j!==1)continue
+   const a=end?11:4,b=end?10:24
+   p.fillStyle=['#526474','#344451','#657886','#405264'][(i*13+j*3+i*j)%4]
+   p.fillRect(x+a,y+7,b,14)
+   p.fillStyle='#192e40';p.fillRect(x+a,y+7,b,2)
+   p.fillStyle='#ffffff99';p.fillRect(x+16,y+8,1,13)
+   if(!end){p.fillRect(x+4,y+17,24,1);p.fillRect(x+4,y+20,24,1)}
+  }
+  p.fillStyle=dark?'#83909a':'#fcfcfa';p.fillRect(x,0,3,n*24)
+ }
+ p.fillStyle='#f9f9f6';p.fillRect(0,0,tile.width,6)
+ p.fillStyle='rgba(30,47,72,'+shade+')';p.fillRect(0,0,tile.width,tile.height)
+ surfaces.set(key,tile);return tile
+}
+let angle,zoom,tx,ty,tz,view,auto=false,drag=null
 function paint(){
-const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio,2)
-if(!w||!h)return
-if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
-g.setTransform(d,0,0,d,0,0)
-let c=Math.cos(angle),s=Math.sin(angle),u=Math.min(w/39,h/25)*zoom
-let point=(x,y,z=0)=>[w/2+((x-tx)*c-(y-ty)*s)*u,h*.51+((x-tx)*s*.53+(y-ty)*c*.53-(z-tz)*.848)*u]
-function poly(color,...a){g.fillStyle=color;g.beginPath();for(let v of a)g.lineTo(...point(...v));g.closePath();g.fill()}
-function rect(col,x,y,a,b,z=0){poly(col,[x,y,z],[x+a,y,z],[x+a,y+b,z],[x,y+b,z])}
-function oval(col,x,y,z,r,q=.53){g.fillStyle=col;g.beginPath();g.ellipse(...point(x,y,z),r*u,r*u*q,0,0,7);g.fill()}
-function block(x,y,z,a,b,k,roof,front,side){
-let X=x+(s>0?a:0),Y=y+(c>0?b:0)
-poly(front,[x,Y,z],[x+a,Y,z],[x+a,Y,z+k],[x,Y,z+k])
-poly(side,[X,y,z],[X,y+b,z],[X,y+b,z+k],[X,y,z+k])
-rect(roof,x,y,a,b,z+k)
-}
-let queue=[]
-function obj(x,y,f){queue.push([x*s+y*c,f])}
-let seed=374
-function random(){seed=seed*16807%2147483647;return seed/2147483647}
-g.fillStyle='#b6d792';g.fillRect(0,0,w,h)
-for(let i=0;i<320;i++)oval(i%2?'#c3df99':'#afd182',random()*90-45,random()*74-37,0,.5+random()*2)
-rect('#8acfc5',-70,11,140,9);rect('#6ebcca',-70,12,140,7)
-for(let i=0;i<160;i++)rect('#a2deda',random()*62-31,11+random()*9,random()*2,.06)
-rect('#f6e4bc',-70,8.5,140,1.65);rect('#d2b48d',-70,8.5,140,.12)
-rect('#8d9fa0',-17,-13,34,20);rect('#e6dac0',-16,-12,32,18);rect('#a5cf7a',-15.4,-11.4,30.8,16.8)
-for(let x of [-10,0,10])rect('#f8e5bf',x-1,-12,2,21)
-for(let y of [-5,2.7])rect('#f9e6bf',-16,y,32,1.5)
-for(let x=-16;x<16;x+=2)rect('#fff5db',x,6.42,1,.09)
-for(let x=-1;x<1;x+=.36)rect('#fff',x,6,.2,1)
-for(let x=-24;x<26;x+=2)for(let y of [-15,7.8,10.6,21]){
-if(Math.abs(x)<1)continue
-tree(x+random()*.7,y,.5+random()*.55)
-}
-function tree(x,y,r){
-let tone=random(),col=tone<.3?'#63984a':tone<.7?'#44835b':'#86ac42'
-oval('#49674040',x+.36,y+.18,0,r*1.22)
-obj(x,y,()=>{block(x-.08,y-.08,0,.16,.16,1.6*r,'#875b35','#916137','#704730');oval(col,x,y,1.85*r,r,1.15);oval('#ffffff26',x-.14*r,y,2.3*r,r*.69,.78)})
-}
-for(let i=0;i<50;i++){let x=random()*32-16,y=random()*14-11.5;if(Math.abs(x)>1.7&&Math.abs(x%10)>1.6&&y<2.2&&Math.abs(y+4)>1)tree(x,y,.35+random()*.43)}
-for(let [x,y,H] of [[-13,-9,10],[-6,-9,13],[2,-9,12],[10,-9,11],[-13,-1,9],[-7,-1,8],[7,-1,9],[13,-1,8]]){
-poly('#405f5a33',[x-2,y-1],[x+2,y-1],[x+5,y+3],[x+1,y+3])
-obj(x,y,()=>{
-block(x-2,y-1.2,0,4,2.4,H,'#fffef1','#faf4dc','#b8c5bf')
-let Y=y+Math.sign(c)*1.2,X=x+Math.sign(s)*2
-for(let i=0;i<H;i++){
-for(let j=0;j<5;j++){let q=x-1.8+j*.75;poly(j===2?'#577181':'#83a9b7',[q,Y,i+.26],[q+.53,Y,i+.26],[q+.53,Y,i+.86],[q,Y,i+.86])}
-for(let j=0;j<2;j++){let q=y-.92+j*1.22;poly('#597b86',[X,q,i+.22],[X,q+.52,i+.22],[X,q+.52,i+.86],[X,q,i+.86])}}
-block(x-2.06,y-1.26,H,4.12,2.52,.19,'#f7f7e9','#d5c4aa','#8d9e9c')
-block(x-.8,y-.72,H+.19,1.6,1.44,.59,'#fffef3','#dfd8bf','#9aacaf')
-})
-}
-oval('#f7dfb5',0,0,0,4.3);oval('#8dc9be',0,0,0,3.3);oval('#63adc1',0,0,0,2.85)
-for(let i=0;i<3;i++)oval('#c0e9dd',0,0,.06+i*.15,1.4-i*.45)
-for(let x of [-4,4]){tree(x,1,.95);tree(x,-2,.66);obj(x,2.5,()=>block(x-1,2.2,0,2,.46,.43,'#ce8e48','#9f6732','#87562e'))}
-for(let i=0;i<12;i++){let x=i*2.85-16,y=i%2?9.3:3.55;obj(x,y,()=>{oval('#5b674752',x,y,0,.34);block(x-.14,y-.13,0,.28,.26,.48,'#324d60','#354759','#24384a');oval(['#ef8040','#f9bb3b','#407c94'][i%3],x,y,.65,.25,1.3);oval('#edb781',x,y,1,.22,1);oval('#503f2e',x,y,1.13,.23,.69)})}
-queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
+ const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio,2)
+ if(!w||!h)return
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ g.setTransform(d,0,0,d,0,0)
+ const c=Math.cos(angle),s=Math.sin(angle),tilt=view===0?.71:.56,up=Math.sqrt(1-tilt*tilt)
+ const narrow=view===0&&w/h<1.8
+ const u=Math.min((w-20)/(narrow?325:278),(h-91)/(view===0?194:232))*zoom
+ function point(x,y,z=0){return [w/2+((x-tx+(narrow?28:0))*c-(y-ty)*s)*u,h/2+(((x-tx+(narrow?28:0))*s+(y-ty)*c)*tilt-(z-tz)*up)*u]}
+ function path(a){g.beginPath();for(const v of a)g.lineTo(...point(...v))}
+ function poly(col,...a){path(a);g.fillStyle=col;g.fill()}
+ function rect(col,x,y,l,b){poly(col,[x,y],[x+l,y],[x+l,y+b],[x,y+b])}
+ function line(col,width,...a){path(a);g.lineWidth=Math.max(.45,width*u);g.strokeStyle=col;g.stroke()}
+ function oval(col,x,y,z,r,q=tilt){g.fillStyle=col;g.beginPath();g.ellipse(...point(x,y,z),r*u,r*u*q,0,0,7);g.fill()}
+ const queue=[],labels=[]
+ function obj(x,y,f){queue.push([x*s+y*c,f])}
+ let seed=374
+ function random(){seed=seed*16807%2147483647;return seed/2147483647}
+ g.fillStyle='#c8d6c2';g.fillRect(0,0,w,h)
+ // Surrounding blocks and roads
+ for(let x=-104;x<420;x+=54)for(let y=-340;y<330;y+=36){
+  if(x<98&&y>=-88&&y<80)continue
+  rect('#e3e3d9',x,y,51,33)
+  for(let j=0;j<12;j++){
+   const X=x+j%4*12+2,Y=y+Math.floor(j/4)*10+2
+   rect('#b6c0ba',X+1,Y+1,10,8)
+   rect(['#f5f1e5','#d1dad7','#e8e6dc'][Math.floor(random()*3)],X,Y,10,8)
+  }
+ }
+ rect('#91b984',-390,-480,282,960)
+ rect('#72acb0',-224,-480,61,960)
+ rect('#58999f',-219,-480,52,960)
+ for(let i=0;i<470;i++)rect('#eaffff55',-222+random()*57,random()*610-305,.35,random()*9)
+ rect('#dac9a9',-159,-440,4,880)
+ rect('#d4bda3',-145,-440,4,880)
+ rect('#737f81',-139,-440,10,880)
+ rect('#f2e1ae',-134,-440,.4,880)
+ rect('#b76e5e',-154,-64,12,40)
+ for(let y of [-64,-44]){rect('#729a88',-153,y+1,10,18);rect('#fff',-153,y+10,10,.25)}
+ for(const x of [-107,94])rect('#919b9e',x,-380,8,760)
+ rect('#919b9e',-107,-65,208,7)
+ rect('#899396',-370,59,800,18)
+ for(let i=-330;i<340;i+=9){
+  for(let y of [64,72])rect('#eee',i,y,5,.28)
+  for(let x of [-103,97])rect('#eee',x,i,.28,5)
+ }
+ rect('#efd291',-355,68,780,.45)
+ rect('#dedbd0',-99,-59,193,118)
+ rect('#96b87e',-95,-55,185,110)
+ rect('#e0ddce',-92,-52,179,104)
+ rect('#9cbc81',-89,-49,173,98)
+ for(const x of [-49,1,48])line('#efe9d9',4,[x,-56],[x-3,0],[x,52])
+ const walk=[[-98,-9],[-74,-7],[-51,-10],[-30,-8],[0,-9],[34,-18],[62,-17],[93,-15]]
+ line('#f3ebda',5,...walk)
+ line('#eee6d7',4,[-97,11],[-73,15],[-50,14],[-24,10],[1,11],[38,0],[47,-12])
+ // Curved southeast boundary
+ poly('#d8d6ca',[36,59],[39,44],[46,31],[60,22],[77,18],[94,18],[94,59])
+ line('#697d71',1,[36,59],[39,44],[46,31],[60,22],[77,18],[94,18])
+ oval('#bf826a',69,41,0,14);oval('#708c99',69,41,0,12)
+ for(const [x,y,r] of [[-70,3,10],[18,-4,7]]){
+  oval('#e8d7ae',x,y,0,r+2);oval('#659eaf',x,y,0,r+1);oval('#75af5d',x,y,0,r)
+  for(let j=-1;j<=1;j++)obj(x+j*4,y,()=>{line('#cc8b57',.6,[x+j*4,y],[x+j*4,y,3]);oval(j?'#e9aa46':'#cd6252',x+j*4,y,3,1.9)})
+ }
+ function tree(x,y,r){
+  const col=['#496e49','#5f8551','#759954','#8eaa5d'][Math.floor(random()*4)]
+  oval('#263f3838',x+1,y+1,0,r*1.3)
+  obj(x,y,()=>{
+   line('#665541',.32,[x,y],[x,y,r*1.8])
+   oval(col,x,y,r*1.75,r,1.2);oval('#e0ed9d40',x-r*.22,y,r*2.23,r*.71,.86)
+  })
+ }
+ for(let i=-210;i<220;i+=5)for(const x of [-125,-119,-113,-147,-231])tree(x+random()*3,i,1.5+random()*2)
+ for(let i=-92;i<89;i+=4)for(const y of [-55,55])if(y<0||i<34)tree(i,y+random()*2,1+random()*1.7)
+ for(let i=-48;i<50;i+=4)for(const x of [-94,-51,0,89])if(Math.abs(i)>14&&(x<80||i<16))tree(x+random()*2,i,1+random()*1.4)
+ for(let i=-88;i<43;i+=3)tree(i,(i<0?12:6)-random()*2,1+random()*1.3)
+ // Water garden, pavilion and shade sculpture
+ for(let i=0;i<3;i++)for(let j=0;j<6;j++)oval(['#ece4d3','#7cb1ac','#548f92'][i],-42+j*4,2*Math.sin(j),0,6-i*.65)
+ for(let x of [-41,-35,-29])obj(x,0,()=>{
+  oval('#bde4dd',x,0,0,1.25)
+  for(let i=-3;i<=3;i++)line('#f5ffffcc',.16,[x+i*.22,0,.15],[x+i*.07,0,1.9-Math.abs(i)*.37])
+ })
+ obj(-18,1,()=>{line('#fafafa',.75,[-18,1],[-18,1,4]);oval('#e57737',-18,1,4,3.5);oval('#fff9ed',-18,1,4.15,3.1)})
+ function box(x,y,z,L,B,H,a,colors,n=0){
+  const C=Math.cos(a),S=Math.sin(a)
+  const P=(l,b,k=z)=>[x+C*l-S*b,y+S*l+C*b,k]
+  const A=L/2,D=B/2,Z=z+H
+  const X=Math.sin(angle+a)>0?A:-A,Y=Math.cos(angle+a)>0?D:-D
+  function wall(v,t,end){
+   const V=[...v.slice(0,2),Z],T=[...t.slice(0,2),Z]
+   if(!n){poly(colors[end?2:1],v,t,T,V);return}
+   const tex=facade(n,end?3:Math.max(3,Math.round(L/3)),end?.24:Y>0?.03:.14,end)
+   const [i,j]=point(...V),[k,l]=point(...T)
+   if(Math.abs(i-k)<.01)return
+   g.save();g.transform((k-i)/tex.width,(l-j)/tex.width,0,H*up*u/tex.height,i,j)
+   g.drawImage(tex,0,0);g.restore()
+  }
+  wall(P(-A,Y),P(A,Y),false);wall(P(X,-D),P(X,D),true)
+  poly(colors[0],P(-A,-D,Z),P(A,-D,Z),P(A,D,Z),P(-A,D,Z))
+ }
+ const ivory=['#fffef8','#e4e6e5','#abb5bd'],solar=['#334452','#485263','#263746']
+ obj(-43,-6,()=>{
+  box(-43,-6,0,9,5,6,0,['#e8ece8','#435c60','#304342'])
+  for(let i=-4;i<=4;i+=2)box(-43+i,-6,0,.2,5.15,6,0,ivory)
+  for(let z of [3,6])box(-43,-6,z,9.6,5.6,.36,0,ivory)
+ })
+ // The arch spans the stream south of the complex.
+ for(let y of [61,75])for(let j=0;j<28;j++){
+  const v=t=>[-229+t*2.5,y,19*Math.sin(t*Math.PI/28)]
+  obj(-229+j*2.5,y,()=>{line('#f0f5f6',1.15,v(j),v(j+1));if(j%2===0)line('#f0f5f6',.27,v(j),v(j).slice(0,2))})
+ }
+ for(const [x,y,name] of [[-187,-16,'중랑천'],[-190,88,'이화교'],[-27,7,'수경 정원']]){
+  if(view===2||view===0&&name!=='중랑천'||view===1&&name!=='수경 정원'||view>=2&&name==='수경 정원')continue
+  labels.push([x,y,1,name])
+ }
+ for(const [id,x,y,n,wings] of towers){
+  const H=n*2.9
+  if(view===1||((view===2||view===3)&&((x-tx)*s+(y-ty)*c)>0))continue
+  const parts=[[x,y,11,11,0]]
+  for(const [deg,L] of wings){
+   const a=deg*Math.PI/180
+   parts.push([x+Math.cos(a)*(L+4)/2,y+Math.sin(a)*(L+4)/2,L-4,10,a])
+  }
+  for(const [X,Y,L,B,a] of parts){
+   poly('#26384524',[X-6,Y-5],[X+6,Y-5],[X+6+H*.23,Y+H*.15],[X-3+H*.23,Y+H*.15])
+   obj(X,Y,()=>{
+    box(X,Y,0,L,B,H,a,ivory,n)
+    box(X,Y,H,L+.25,B+.25,.52,a,ivory)
+    if(X===x&&Y===y)box(X,Y,H+.5,7,6,3.6,a,ivory)
+    else{
+     box(X,Y,H+.55,L*.74,5,.3,a,solar)
+     for(let j=-2;j<=2;j++)line('#98a5ae',.13,...[-2.5,2.5].map(b=>[X+j*L*.13*Math.cos(a)-b*Math.sin(a),Y+j*L*.13*Math.sin(a)+b*Math.cos(a),H+.89]))
+    }
+   })
+  }
+  if(view===0)labels.push([x,y,H+5,id+'동'])
+ }
+ queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
+ g.font='600 '+(w<550?9:12)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+ const used=[]
+ for(const [x,y,z,name] of labels){
+  const [i,j]=point(x,y,z),r=g.measureText(name).width/2+(w<550?3:6)
+  if(i<r||i>w-r||j<13||j>h-12||used.some(([a,b])=>Math.abs(i-a)<2*r&&Math.abs(j-b)<22))continue
+  used.push([i,j]);g.fillStyle=name.endsWith('동')?'#243b40e8':'#286365ed'
+  g.beginPath();g.roundRect(i-r,j-10,r*2,20,6);g.fill();g.fillStyle='white';g.fillText(name,i,j+.5)
+ }
 }
 function stopSpin(){auto=false;$('#orbit').textContent='▷ 자동 회전'}
 let frame=0
 function spin(t){if(!auto)return;if(t-frame>40){angle+=.008;paint();frame=t}requestAnimationFrame(spin)}
 $('#orbit').onclick=()=>{if(auto)return stopSpin();auto=true;$('#orbit').textContent='Ⅱ 회전 정지';requestAnimationFrame(spin)}
-buttons('#places',['단지 전경','정원','산책로','물가'],i=>{stopSpin();[tx,ty,tz,zoom,angle]=[[0,0,3,1,.36],[0,1,1,2.4,.12],[1,8.8,1,2.1,-.22],[0,12,1,1.65,.31]][i];paint()})
+buttons('#places',['단지 전경','정원','산책로','물가'],i=>{stopSpin();view=i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-32,0,2,8,.25],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42]][i];paint()})
 $('#reset').onclick=()=>$('#places button').click()
-function scale(n){zoom=Math.min(4,Math.max(.55,zoom*n));paint()}
+function scale(n){zoom=Math.min(10,Math.max(.55,zoom*n));paint()}
 $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn').onclick=()=>{angle+=Math.PI/4;paint()}
 cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
 cv.onpointerdown=e=>{stopSpin();cv.setPointerCapture(e.pointerId);drag=[e.clientX,angle]}
