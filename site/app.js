@@ -1,4 +1,4 @@
-const media={"sky":"/media/sky.webp","above":"/media/above.webp","pine":"/media/pine.webp","shade":"/media/shade.webp","chairs":"/media/chairs.webp","dusk":"/media/dusk.webp","night":"/media/night.webp","path":"/media/path.webp","walk":"/media/walk.webp","afterglowMovie":"/media/afterglow.mp4","afterglow":"/media/afterglow.webp","amber":"/media/amber.webp","autumn":"/media/autumn.webp","azalea":"/media/azalea.webp","bank":"/media/bank.webp","blue":"/media/blue.webp","blush":"/media/blush.webp","bridge":"/media/bridge.webp","canopy":"/media/canopy.webp","cherry":"/media/cherry.webp","courtyard":"/media/courtyard.webp","crimson":"/media/crimson.webp","evening":"/media/evening.webp","flightMovie":"/media/flight.mp4","flight":"/media/flight.webp","flowers":"/media/flowers.webp","fountainMovie":"/media/fountain.mp4","fountain":"/media/fountain.webp","golf":"/media/golf.webp","hills":"/media/hills.webp","layout":"/media/layout.webp","leaves":"/media/leaves.webp","market":"/media/market.webp","mirror":"/media/mirror.webp","moon":"/media/moon.webp","panorama":"/media/panorama.webp","pond":"/media/pond.webp","pdf":"/media/rivercen.pdf","snow":"/media/snow.webp","stroll":"/media/stroll.webp","summer":"/media/summer.webp","twilight":"/media/twilight.webp","waterfront":"/media/waterfront.webp"}
+const media={"units":"/media/units.webp","sky":"/media/sky.webp","above":"/media/above.webp","pine":"/media/pine.webp","shade":"/media/shade.webp","chairs":"/media/chairs.webp","dusk":"/media/dusk.webp","night":"/media/night.webp","path":"/media/path.webp","walk":"/media/walk.webp","afterglowMovie":"/media/afterglow.mp4","afterglow":"/media/afterglow.webp","amber":"/media/amber.webp","autumn":"/media/autumn.webp","azalea":"/media/azalea.webp","bank":"/media/bank.webp","blue":"/media/blue.webp","blush":"/media/blush.webp","bridge":"/media/bridge.webp","canopy":"/media/canopy.webp","cherry":"/media/cherry.webp","courtyard":"/media/courtyard.webp","crimson":"/media/crimson.webp","evening":"/media/evening.webp","flightMovie":"/media/flight.mp4","flight":"/media/flight.webp","flowers":"/media/flowers.webp","fountainMovie":"/media/fountain.mp4","fountain":"/media/fountain.webp","golf":"/media/golf.webp","hills":"/media/hills.webp","layout":"/media/layout.webp","leaves":"/media/leaves.webp","market":"/media/market.webp","mirror":"/media/mirror.webp","moon":"/media/moon.webp","panorama":"/media/panorama.webp","pond":"/media/pond.webp","pdf":"/media/rivercen.pdf","snow":"/media/snow.webp","stroll":"/media/stroll.webp","summer":"/media/summer.webp","twilight":"/media/twilight.webp","waterfront":"/media/waterfront.webp"}
 const $=s=>document.querySelector(s), icons={pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',apt:'M2 22h20M4 22V6l10-4v20m0-14h6v14M8 9h2m-2 4h2m-2 4h2m7-5h.1M17 16h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',chat:'M16 13a8 7 0 1 0-11 2l-1 4 5-3m13 0a6 5 0 1 0-4 5l4 1-1-3M6 9h.1m3 0h.1m3 0h.1',leaf:'M5 19C-1 6 13 7 21 2c2 13-5 21-16 17Zm-3 3L16 9M9 16v-5m3 2h4',menu:'M2 6h20M2 12h20M2 18h20',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',play:'M8 5v14l11-7z',pause:'M8 5v14M16 5v14'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
@@ -311,32 +311,39 @@ modal.addEventListener('close',()=>{
 function openPlans(start){
  show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기 ↗</a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
  const frame=$('.mapWindow'),canvas=frame.firstChild,hint=$('#mapHint'),toggle=$('#mapZoom')
- const sheet=new Image()
+ const sheets=[new Image(),new Image()]
  const areas=[[0,0,2074,1430],[0,1630,490,1190],[551,1630,440,1190],[1080,1630,390,1190],[1550,1630,524,1190],[0,2950,655,1210],[677,2950,425,1210],[1120,2950,495,1210],[1638,2950,436,1210]]
- const names=['단지 전체',...towers.map(([id])=>id+'동')]
+ const names=['동호수 전체','단지 전체',...towers.map(([id])=>id+'동')]
  let active=start
  function draw(i){
   active=i
   Array.from($('.mapNav').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
-  if(!sheet.naturalWidth)return
-  const [x,y,w,h]=areas[i]
+  const sheet=sheets[i===0?0:1]
+  if(!sheet.naturalWidth){
+   canvas.hidden=true;canvas.style.display='none';toggle.disabled=true
+   hint.textContent='배치도를 불러오고 있습니다.'
+   sheet.onload=()=>{if(sheets[active===0?0:1]===sheet)draw(active)}
+   sheet.onerror=()=>{if(sheets[active===0?0:1]===sheet)hint.textContent='전체 PDF에서 배치도를 확인해 주세요.'}
+   sheet.src=i===0?media.units:media.layout
+   return
+  }
+  canvas.hidden=false;canvas.style.display='block';toggle.disabled=false
+  const [x,y,w,h]=i===0?[0,0,sheet.naturalWidth,sheet.naturalHeight]:areas[i-1]
   canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(sheet,x,y,w,h,0,0,w,h)
   canvas.setAttribute('aria-label',names[i]+' 배치도')
-  canvas.style.width=i?'min(100%, '+Math.round(w/h*54)+'svh)':'100%'
+  canvas.style.width='min(100%, '+Math.round(w/h*54)+'svh)'
   frame.style.setProperty('--zoomWidth',w+'px');frame.classList.remove('large')
   frame.scrollTo(0,0);toggle.textContent='확대'
-  hint.textContent=names[i]+' · '+(i?'★ 오픈발코니 · ☒ 필로티 · 주택형과 범례는 전체 PDF에서 확인하세요.':'동 번호를 선택하면 층별 호수를 볼 수 있습니다.')
+  hint.textContent=names[i]+' · '+(i>1?'★ 오픈발코니 · ☒ 필로티 · 주택형과 범례는 전체 PDF에서 확인하세요.':'동 번호를 선택하면 층별 호수를 볼 수 있습니다.')
  }
  buttons('.mapNav',names,draw)
  $('.mapNav').children[start].click()
- sheet.onload=()=>draw(active)
- sheet.onerror=()=>hint.textContent='배치도 이미지를 열 수 없습니다. 전체 PDF를 확인해 주세요.'
- sheet.src=media.layout
  toggle.onclick=canvas.onclick=()=>{
+  if(toggle.disabled)return
   if(frame.classList.contains('large'))return draw(active)
   canvas.style.width='';frame.classList.add('large');toggle.textContent='원래 크기'
  }
  canvas.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
 }
-$('#plan').onclick=()=>openPlans(0)
-document.querySelectorAll('[data-units]').forEach(b=>b.onclick=()=>openPlans(1))
+$('#plan').onclick=()=>openPlans(1)
+document.querySelectorAll('[data-units]').forEach(b=>b.onclick=()=>openPlans(0))
