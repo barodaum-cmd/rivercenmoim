@@ -343,7 +343,7 @@ function paint(){
   resident(promenade,48,1.28,'#62dfb0','#432e2e',true)
  }
   if(garden||(!regional&&view===0&&zoom>=1))walkers()
-  const pond=[[-49,-4],[-46,-6],[-40,-6.4],[-37,-5.6],[-37.5,-3.5],[-42,-2.9],[-46,-1],[-49,-1.8]]
+  const playPad=[[-49,-4],[-46,-6],[-40,-6.4],[-37,-5.6],[-37.5,-3.5],[-42,-2.9],[-46,-1],[-49,-1.8]]
   poly('#83b569',...promenade)
   poly('#548754',...track)
   for(const [col,size] of [['#c6e9e8',1.9],['#2464d4',1.6],['#69bafd',.08]])pathLine(col,size,track)
@@ -367,27 +367,69 @@ function paint(){
   }
   for(let j=0;j<6;j++)obj(-60+j*.46,-.4+j*.34,()=>box(-60+j*.46,-.4+j*.34,1.12,.5,1,.16,.6,['#ffcf74','#995342','#693f35']))
   pathLine('#e3d7b5',2,promenade);pathLine('#f2e7d4',1.9,[[-42,-1],[-42,4],[-43,7]])
-  pathLine('#e7dac2',1.5,[[-24,10],[-28,6],[-29,3],[-27,.5],[-24,-2],[-24,-6]])
-  poly('#4f8b8a',...pond);pathLine('#f1dfbd',.75,[...pond,pond[0]])
-  poly('#42adbd',...pond)
-  for(const x of [-46,-42,-39])obj(x,-4.4,()=>{
-   oval('#8bdeeb',x,-4.4,0,1.1)
-   for(let j=-2;j<=2;j++){
-    const h=1.4+.3*Math.sin(time*3+x+j)
-    pathLine('#dbffff',.1,[[x,-4.4,.1],[x+j*.13,-4.4,h],[x+j*.28,-4.4,h*.75]])
+  pathLine('#e7dac2',1.35,[[-23,10],[-24,7],[-24,4],[-22,1.1]])
+  // Sky-blue rubber play surface and low climbing bridge behind the pavilion.
+  pathLine('#e6d6ae',.55,[...playPad,playPad[0]])
+  poly('#76d6f7',...playPad)
+  for(const [x,y,r] of [[-46,-3.8,1.6],[-43,-4.5,1.4],[-39.5,-4.6,1.3]]){
+   oval('#b9ecfa',x,y,0,r)
+   oval('#75c8e9',x,y,0,r*.78)
+  }
+  obj(-43,-4,()=>{
+   for(let i=0;i<7;i++)box(-45+i*.66,-4.3,.25+.62*Math.sin(i*Math.PI/6),.59,1.12,.2,0,[i%2?'#ffcf65':'#fff2ce','#d88555','#bc5e42'])
+   for(const y of [-4.9,-3.7]){
+    for(const x of [-45,-43,-41])line('#d35d43',.14,[x,y],[x,y,x===-43?1.85:1.2])
+    pathLine('#ff894e',.16,[[-45,y,1.2],[-43,y,1.85],[-41,y,1.2]])
    }
-   glow(x,-4.4,1,2,'#b3ffff88')
   })
+  function fountain(x,y,size){
+   obj(x,y,()=>{
+    oval('#adedef85',x,y,.03,size*.85)
+    for(let i=0;i<2;i++){
+     const r=size*(.38+((time*.74+i*.5)%1)*.86)
+     const ring=Array.from({length:25},(_,n)=>[x+r*Math.cos(n*Math.PI/12),y+r*Math.sin(n*Math.PI/12),.04])
+     pathLine('#cef9ff90',.065,ring)
+    }
+    for(let i=-3;i<=3;i++){
+     const height=size*(2.3-.37*Math.abs(i)+.19*Math.sin(time*3+i+x))
+     const jet=Array.from({length:9},(_,n)=>{
+      const t=n/8
+      return [x+i*size*.23*t,y,.08+height*4*t*(1-t)]
+     })
+     pathLine('#d7fbff',.085*size,jet)
+     const p=jet[Math.floor((time*5+i+5)%9)]
+     oval('#fff',...p,.073*size,1)
+    }
+    glow(x,y,size,size*1.6,'#b3ffff88')
+   })
+  }
+  // Main pool to the right of the white pavilion.
+  const pool=Array.from({length:49},(_,n)=>{
+   const a=n*Math.PI/24
+   return [-30+4.38*Math.cos(a)+.36*Math.sin(3*a),2.6+2.75*Math.sin(a)-.78*Math.cos(a)]
+  })
+  pathLine('#dfc29a',.82,pool);poly('#225466',...pool)
+  for(const [x,y] of pool.slice(0,-1))oval('#887768',x,y,0,.19)
+  oval('#28758a',-30,2.65,0,2.55)
+  fountain(-30,2.6,1.38)
   obj(-38,1.8,()=>{
    box(-38,1.8,0,5.8,3.3,2.6,-.25,['#faefd6','#536f81','#263754'])
    for(let k=-2;k<=2;k++)box(-38+k,3.4-k*.25,.25,.8,.14,2,-.25,['#fff','#ffda91','#925f49'])
    box(-38,1.8,2.6,6.4,4,.35,-.25,['#faf4e1','#ced5df','#838fa5'])
    for(let k=0;k<4;k++)box(-40+k,2-k*.25,3,.87,2,.06,-.25,['#42516d','#293d4b','#465070'])
   })
-  pathLine('#faf6e7',2.25,[[-27,-2],[-23,-1],[-20,-1],[-17,-3]])
-  pathLine('#485066',1.85,[[-27,-2],[-23,-1],[-20,-1],[-17,-3]])
+  // Curved dark pebble basin alongside the yellow canopy.
+  const basin=Array.from({length:41},(_,i)=>[-27+10.8*i/40,-2.38+1.02*Math.sin(i*.13)])
+  pathLine('#fff1d7',2.48,basin)
+  pathLine('#111f2c',2.16,basin)
+  for(const [i,[x,y]] of basin.entries()){
+   for(let k=-2;k<=2;k++){
+    oval(['#555d67','#242933','#424952','#0b1721'][(i*7+k+4)%4],x+.08*Math.sin(k+i),y+.34*k+.08*Math.cos(i),0,.12+.065*Math.sin(3*i+k))
+   }
+  }
+  fountain(...basin[9],.71);fountain(...basin[32],.78)
   obj(-18,1,()=>{
-   line('#fff0cd',.35,[-18,1],[-18,1,3.4])
+   line('#ffcf54',.41,[-18,1],[-18,1,3.4])
    for(let k=0;k<8;k++){
     const a=k*Math.PI/4
     oval('#fdf6e9',-18+1.38*Math.cos(a),1+1.38*Math.sin(a),3.4,1.06)
@@ -395,7 +437,7 @@ function paint(){
    }
    oval('#ffcd6f',-18,1,3.6,1.1)
   })
-  for(const [x,y] of [[-82,0],[-77,7],[-70,-5],[-66,5],[-53,7],[-51,-6],[-34,6],[-32,-3],[-14,7],[-8,3],[-9,-4],[0,7]]){
+  for(const [x,y] of [[-82,0],[-77,7],[-70,-5],[-66,5],[-53,7],[-51,-6],[-35.5,6.4],[-32,-2.8],[-14,7],[-8,3],[-9,-4],[0,7]]){
    oval('#467458',x,y,0,2.1);tree(x,y,1.4+random()*.65)
    for(let k=0;k<11;k++)oval(['#ffabac','#fff7c8','#eb7384'][k%3],x+1.8*Math.cos(k*2.4),y+1.8*Math.sin(k*2.4),.25,.15)
   }
@@ -632,7 +674,7 @@ function spin(t){
 $('#orbit').onclick=()=>setSpin(!auto)
 buttons('#gardenStops',['전체','놀이터','연못','잔디광장'],i=>{
  if(view!==1)return
- stopSpin();tx=[-40,-64,-41,-22][i];ty=0;angle=-.035;zoom=i?10:4;paint()
+ stopSpin();tx=[-40,-64,-30,-22][i];ty=0;angle=-.035;zoom=i?10:4;paint()
 })
 buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'],i=>{stopSpin();view=i===4?0:i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-40,0,1,4,-.035],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42],[-20,1,38,.08,0]][i];$('#gardenStops').hidden=view!==1;if(view===1)$('#gardenStops button').click();syncSpin();paint()})
 $('#reset').onclick=()=>$('#places button').click()
