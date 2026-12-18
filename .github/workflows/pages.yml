@@ -33,6 +33,11 @@ jobs:
           node --check _public/app.js
       - uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _public
+      - name: Allow uploaded artifact metadata to propagate
+        run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
