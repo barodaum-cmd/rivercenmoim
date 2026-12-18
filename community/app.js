@@ -11,7 +11,42 @@ function show(html){article.innerHTML=html;modal.showModal()}
 
 $('#copy').onclick=async function(){let a='서울특별시 중랑구 중랑천로 200';try{await navigator.clipboard.writeText(a);this.textContent='복사 완료';setTimeout(()=>this.textContent='주소 복사',1800)}catch{prompt('주소를 복사하세요',a)}}
 function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children)x.classList.toggle('selected',x===b);fn(i)};if(!i)b.click()})}
-buttons('#walk',['10분','20분','40분'],i=>$('#route').textContent=['중랑천 산책로에서 5분만 걷고 돌아오세요. 물 위에 비친 하늘을 한 장 담아 보세요.','산책로를 따라 10분을 걸은 뒤 돌아오세요. 갈 때 들은 새소리가 돌아올 때도 들리나요?','한 방향으로 20분, 같은 길로 20분을 걸어 보세요. 다음 산책 때 다시 찾고 싶은 풍경을 기억해 두세요.'][i])
+const walkSpots=[
+ {title:'중랑체육공원',query:'중화체육공원',text:'이화교 아래 중랑천 둔치를 따라 가볍게 걸어보세요. 지도에는 중화체육공원으로 표시됩니다.',photo:media.blue,position:'50% 78%',credit:'이화교와 중랑천 둔치'},
+ {title:'봉화산둘레길',query:'중랑구 봉수대공원',text:'봉수대공원에서 봉화산 마실 둘레길로 들어서세요. 소나무와 참나무 사이를 걷다가 여유에 맞춰 돌아오세요.',photo:'https://gil.seoul.go.kr/common/file/download.do?enc=IfX%2BW1NwCfGHrvRWaavNilpYJaNXOHws6obZQWqpXYw%3D',credit:'서울둘레길 · 봉화산 마실 둘레길',source:'https://gil.seoul.go.kr/trail/view.do?sc_trailSeCd=SE001&sc_trailSn=121'},
+ {title:'중랑장미공원',query:'중랑장미공원',text:'중랑천을 따라 장미 터널을 걸어보세요. 꽃이 피는 5월에는 아치마다 다른 색의 장미를 만날 수 있어요.',photo:'https://mediahub.seoul.go.kr/uploads/mediahub/2021/05/KLwcJmtvCySeZNeqVPepULyUPJhSDkLP.JPG',credit:'내 손안에 서울 · ⓒ 정향선'},
+ {title:'용마폭포공원',query:'용마폭포공원',text:'용마산 기슭의 바위 절벽과 세 갈래 인공폭포를 둘러보세요. 물줄기를 보려면 방문 전 폭포 가동 시간을 확인하세요.',photo:'https://mediahub.seoul.go.kr/uploads/mediahub/2022/06/qwKojtXrxAmgeHPgbqrSjHsuTqsyboTH.jpg',credit:'내 손안에 서울 · ⓒ 박우영'}
+]
+const walkSources=["https://m.blog.naver.com/cwopenspace/223430620148","https://m.cafe.daum.net/sindongwha/PIwF/1372?listURI=%2Fsindongwha%2FPIwF","https://mediahub.seoul.go.kr/archives/2001725","https://mediahub.seoul.go.kr/archives/2004745"]
+function walkDrawing(i){
+ const trees=Array.from({length:14},(_,j)=>{
+  const x=j<7?j*44:800-(j-7)*44,y=85+(j%4)*24
+  return '<path d="M'+x+' '+y+'v255" stroke="#765c41" stroke-width="13"/><circle cx="'+x+'" cy="'+y+'" r="96" fill="'+['#34644d','#628b53','#87a959'][j%3]+'"/>'
+ }).join('')
+ let scene='<path d="M370 286Q460 320 375 352L186 460H638Q412 380 468 350T410 286" fill="#f1dfb5"/>'
+ if(i===2)scene+=[115,165,224].map(r=>'<path d="M'+(400-r)+' 375v-80a'+r+' '+r+' 0 0 1 '+2*r+' 0v80" fill="none" stroke="#457048" stroke-width="32"/><path d="M'+(400-r)+' 375v-80a'+r+' '+r+' 0 0 1 '+2*r+' 0v80" fill="none" stroke="#e45168" stroke-width="20" stroke-linecap="round" stroke-dasharray="3 24"/>').join('')
+ if(i===3)scene='<path fill="#7d837a" d="M50 396L155 171L288 120L356 65L495 86L540 165L666 206L744 396Z"/><path fill="#dcf6f8" d="M365 87h66l22 292H343ZM231 202h36l12 177H212ZM541 208h33l28 171H531Z"/><ellipse cx="400" cy="397" rx="356" ry="40" fill="#7bb2ac"/>'
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 460"><rect width="800" height="460" fill="#c6e6ec"/><path fill="#8ab071" d="M0 70L390 250L800 100V460H0Z"/>'+trees+scene+'</svg>')
+}
+function chooseWalk(i){
+ const spot=walkSpots[i],q=encodeURIComponent(spot.query)
+ const img=new Image(),caption=document.createElement('figcaption'),link=document.createElement('a')
+ img.alt=spot.credit.split(' · ')[0]===spot.credit?spot.credit:spot.title
+ img.referrerPolicy='no-referrer';img.style.objectPosition=spot.position||'center'
+ link.textContent=spot.credit;link.href=spot.source||walkSources[i];link.target='_blank';link.rel='noopener noreferrer';link.style.color='inherit'
+ caption.append(link)
+ img.onerror=()=>{img.onerror=null;img.src=walkDrawing(i);caption.textContent=img.alt=spot.title+' 안내 그림'}
+ img.src=spot.photo
+ $('#walkPhoto').replaceChildren(img,caption)
+ $('#walkTitle').textContent=spot.title
+ $('#route').textContent=spot.text
+ $('#walkNaver').href='https://map.naver.com/p/search/'+q
+ $('#walkKakao').href='https://map.kakao.com/?q='+q
+ $('#walkMore').href=walkSources[i]
+ Array.from($('#walk').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
+}
+buttons('#walk',['10분','20분','30분','40분'],chooseWalk)
+Array.from($('#walk').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===0)))
 const kinds=['전체','자유 이야기','생활 정보','나눔','소모임'],esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let posts=[],filter=0,ready=false
 function render(){
