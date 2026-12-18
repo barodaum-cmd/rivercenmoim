@@ -1,4 +1,4 @@
-const media={"above":"/media/above.webp","chairs":"/media/chairs.webp","cloud":"/media/cloud.webp","day":"/media/day.webp","dusk":"/media/dusk.webp","lights":"/media/lights.webp","lounge":"/media/lounge.webp","map":"/media/map.webp","night":"/media/night.webp","path":"/media/path.webp","pine":"/media/pine.webp","shade":"/media/shade.webp","sky":"/media/sky.webp","sunset":"/media/sunset.webp","walk":"/media/walk.webp"}
+const media={"above":"/media/above.webp","chairs":"/media/chairs.webp","cloud":"/media/cloud.webp","day":"/media/day.webp","dusk":"/media/dusk.webp","lights":"/media/lights.webp","lounge":"/media/lounge.webp","map":"/media/map.webp","night":"/media/night.webp","path":"/media/path.webp","pine":"/media/pine.webp","shade":"/media/shade.webp","sky":"/media/sky.webp","sunset":"/media/sunset.webp","walk":"/media/walk.webp","afterglowMovie":"/media/afterglow.mp4","afterglow":"/media/afterglow.webp","amber":"/media/amber.webp","autumn":"/media/autumn.webp","azalea":"/media/azalea.webp","bank":"/media/bank.webp","blue":"/media/blue.webp","blush":"/media/blush.webp","bridge":"/media/bridge.webp","canopy":"/media/canopy.webp","cherry":"/media/cherry.webp","courtyard":"/media/courtyard.webp","crimson":"/media/crimson.webp","evening":"/media/evening.webp","flightMovie":"/media/flight.mp4","flight":"/media/flight.webp","flowers":"/media/flowers.webp","fountainMovie":"/media/fountain.mp4","fountain":"/media/fountain.webp","golf":"/media/golf.webp","hills":"/media/hills.webp","layout":"/media/layout.webp","leaves":"/media/leaves.webp","market":"/media/market.webp","mirror":"/media/mirror.webp","moon":"/media/moon.webp","panorama":"/media/panorama.webp","pond":"/media/pond.webp","pdf":"/media/rivercen.pdf","snow":"/media/snow.webp","stroll":"/media/stroll.webp","summer":"/media/summer.webp","twilight":"/media/twilight.webp","waterfront":"/media/waterfront.webp"}
 const $=s=>document.querySelector(s), icons={pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',apt:'M2 22h20M4 22V6l10-4v20m0-14h6v14M8 9h2m-2 4h2m-2 4h2m7-5h.1M17 16h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',chat:'M16 13a8 7 0 1 0-11 2l-1 4 5-3m13 0a6 5 0 1 0-4 5l4 1-1-3M6 9h.1m3 0h.1m3 0h.1',leaf:'M5 19C-1 6 13 7 21 2c2 13-5 21-16 17Zm-3 3L16 9M9 16v-5m3 2h4',menu:'M2 6h20M2 12h20M2 18h20',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',play:'M8 5v14l11-7z',pause:'M8 5v14M16 5v14'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
@@ -8,7 +8,7 @@ document.querySelectorAll('a[href^="https"]').forEach(a=>{a.target='_blank';a.re
 const modal=$('dialog'),article=$('article')
 $('.close').onclick=()=>modal.close()
 function show(html){article.innerHTML=html;modal.showModal()}
-$('#plan').onclick=()=>show('<h2>단지배치도</h2><a href="https://www.skview.co.kr/upload/apt/info/1667520618291.jpg" target="_blank" rel="noreferrer"><img style="width:100%" referrerpolicy="no-referrer" src="https://www.skview.co.kr/upload/apt/info/1667520618291.jpg" alt="단지배치도 원본 열기" onerror="this.hidden=true"></a><p>SK VIEW 단지정보에서 ‘단지배치도’를 선택하면 동 위치를 확대해 볼 수 있습니다.</p><a class="btn solid" href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242" target="_blank" rel="noreferrer">SK VIEW 단지정보 ↗</a>')
+
 $('#copy').onclick=async function(){let a='서울특별시 중랑구 중랑천로 200';try{await navigator.clipboard.writeText(a);this.textContent='복사 완료';setTimeout(()=>this.textContent='주소 복사',1800)}catch{prompt('주소를 복사하세요',a)}}
 function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children)x.classList.toggle('selected',x===b);fn(i)};if(!i)b.click()})}
 buttons('#walk',['10분','20분','40분'],i=>$('#route').textContent=['중랑천 산책로에서 5분만 걷고 돌아오세요. 물 위에 비친 하늘을 한 장 담아 보세요.','산책로를 따라 10분을 걸은 뒤 돌아오세요. 갈 때 들은 새소리가 돌아올 때도 들리나요?','한 방향으로 20분, 같은 길로 20분을 걸어 보세요. 다음 산책 때 다시 찾고 싶은 풍경을 기억해 두세요.'][i])
@@ -239,6 +239,10 @@ const subjects=[
 ['단지 전경',['sky','중랑천과 리버센을 한눈에'],['above','하늘에서 본 여덟 개 동']],
 ['수경 정원',['pine','소나무 아래 분수'],['shade','연못 옆 그늘 쉼터'],['chairs','정원의 빨간 의자'],['lounge','창가에 앉아 보는 정원'],['dusk','해 질 무렵의 연못']],
 ['중랑천',['day','맑은 날의 이화교'],['sunset','중랑천에 내려앉은 노을'],['cloud','다리 위로 번지는 저녁빛'],['lights','불빛이 흐르는 이화교']],
+['정원 산책',['azalea','꽃길 너머 리버센'],['flowers','소나무와 화단'],['stroll','정원으로 가는 길'],['courtyard','동 사이 산책로'],['pond','물가의 소나무'],['canopy','분수 옆 쉼터']],
+['강변에서 본 단지',['twilight','구름 사이로 켜진 불빛'],['bank','건너편에서 본 리버센'],['bridge','다리에서 본 야경'],['evening','불 밝힌 외벽']],
+['강변 풍경',['blush','봄 저녁의 구름'],['crimson','한여름의 붉은 노을'],['mirror','강물에 비친 하늘'],['waterfront','가을 낮의 중랑천']],
+['우리 동네',['hills','멀리서 본 단지'],['panorama','산에서 바라본 중랑구'],['golf','실내 골프 연습장'],['market','저녁 장터']],
 ['야경',['night','물에 비친 정원의 불빛'],['path','산책로를 밝히는 조명'],['walk','나무 사이로 이어지는 길']],
 ['스카이뷰',['map','중랑천에서 중화역까지 · 네이버 지도']]
 ]
@@ -285,3 +289,74 @@ function step(d){
 modal.addEventListener('keydown',e=>{if(!$('#enlarged'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})
 document.querySelectorAll('[data-photo]').forEach(b=>{const k=b.dataset.photo;b.querySelector('img').src=urlFor(k);b.onclick=()=>openImage(k)})
 displayGroup(0)
+
+const riverAlbum=[
+ ['봄','cherry','4월 · 벚꽃 핀 이화교'],
+ ['여름','blue','8월 · 맑은 아침'],['여름','summer','7월 · 분홍빛 구름'],['여름','moon','8월 · 달이 뜬 밤'],
+ ['가을','leaves','11월 · 단풍길'],['가을','amber','10월 · 해 질 무렵'],['가을','autumn','11월 · 다리의 불빛'],
+ ['겨울','snow','12월 · 눈 내린 밤']
+].map(([season,id,label])=>({season,id,label,category:'이화교의 사계 · '+season}))
+function cover(id,label,onClick){
+ const b=document.createElement('button')
+ b.className='view';b.innerHTML='<img alt="" loading="lazy"><span></span>'
+ b.firstChild.src=media[id];b.lastChild.textContent=label;b.onclick=onClick
+ return b
+}
+const seasons=['사계','봄','여름','가을','겨울']
+buttons('#months',seasons,i=>{
+ const group=i?riverAlbum.filter(p=>p.season===seasons[i]):riverAlbum
+ const photos=i?group:seasons.slice(1).map(s=>group.find(p=>p.season===s))
+ const panel=$('#riverShots')
+ panel.classList.toggle('single',photos.length===1)
+ panel.replaceChildren(...photos.map(p=>cover(p.id,i?p.label:p.season+' · '+p.label.split(' · ')[1],()=>openImage(p.id,group))))
+ Array.from($('#months').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+})
+$('#months button').click()
+for(const [id,label] of [['flight','하늘에서 본 단지 · 18초'],['fountain','정원 산책 · 11초'],['afterglow','중랑천 노을 · 17초']]){
+ const b=cover(id,label,()=>{
+  show('<figure class="light" style="margin:0"><video controls playsinline preload="none"></video><figcaption></figcaption></figure>')
+  const v=article.querySelector('video')
+  v.poster=media[id];v.src=media[id+'Movie'];v.setAttribute('aria-label',label)
+  article.querySelector('figcaption').textContent=label+' · 소리 없는 영상'
+  v.play().catch(()=>{})
+ })
+ b.setAttribute('aria-label',label+' 영상 재생');$('#reels').append(b)
+}
+modal.addEventListener('close',()=>{
+ const v=article.querySelector('video')
+ if(v){v.pause();v.removeAttribute('src');v.load()}
+})
+
+// Normalized to the 2074 x 4600 page. Crop each tower independently.
+function openPlans(start){
+ show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기 ↗</a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
+ const frame=$('.mapWindow'),canvas=frame.firstChild,hint=$('#mapHint'),toggle=$('#mapZoom')
+ const sheet=new Image()
+ const areas=[[0,0,2074,1430],[0,1630,490,1190],[551,1630,440,1190],[1080,1630,390,1190],[1550,1630,524,1190],[0,2950,655,1210],[677,2950,425,1210],[1120,2950,495,1210],[1638,2950,436,1210]]
+ const names=['단지 전체',...towers.map(([id])=>id+'동')]
+ let active=start
+ function draw(i){
+  active=i
+  Array.from($('.mapNav').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
+  if(!sheet.naturalWidth)return
+  const [x,y,w,h]=areas[i]
+  canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(sheet,x,y,w,h,0,0,w,h)
+  canvas.setAttribute('aria-label',names[i]+' 배치도')
+  canvas.style.width=i?'min(100%, '+Math.round(w/h*54)+'svh)':'100%'
+  frame.style.setProperty('--zoomWidth',w+'px');frame.classList.remove('large')
+  frame.scrollTo(0,0);toggle.textContent='확대'
+  hint.textContent=names[i]+' · '+(i?'★ 오픈발코니 · ☒ 필로티 · 주택형과 범례는 전체 PDF에서 확인하세요.':'동 번호를 선택하면 층별 호수를 볼 수 있습니다.')
+ }
+ buttons('.mapNav',names,draw)
+ $('.mapNav').children[start].click()
+ sheet.onload=()=>draw(active)
+ sheet.onerror=()=>hint.textContent='배치도 이미지를 열 수 없습니다. 전체 PDF를 확인해 주세요.'
+ sheet.src=media.layout
+ toggle.onclick=canvas.onclick=()=>{
+  if(frame.classList.contains('large'))return draw(active)
+  canvas.style.width='';frame.classList.add('large');toggle.textContent='원래 크기'
+ }
+ canvas.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle.click()}}
+}
+$('#plan').onclick=()=>openPlans(0)
+document.querySelectorAll('[data-units]').forEach(b=>b.onclick=()=>openPlans(1))

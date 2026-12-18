@@ -13,7 +13,7 @@ if(req.method==='DELETE'){const r=await env.DB.prepare('DELETE FROM posts WHERE 
 if(req.method!=='POST'||!['자유 이야기','생활 정보','나눔','소모임'].includes(p.kind)||![p.nickname,p.title,p.body].every((v,i)=>typeof v==='string'&&v.trim()&&v.length<=[16,70,1500][i]))return fail()
 await env.DB.prepare('INSERT INTO posts VALUES(?,?,?,?,?,?,?)').bind(p.id,p.kind,p.title.trim(),p.body.trim(),p.nickname.trim(),Date.now(),secret).run()
 return json(true)}
-if(Object.hasOwn(images,path))return new Response(Uint8Array.from(atob(images[path]),c=>c.charCodeAt(0)),{headers:{'content-type':'image/webp','cache-control':'public,max-age=86400'}})
+if(Object.hasOwn(images,path))return new Response(Uint8Array.from(atob(images[path]),c=>c.charCodeAt(0)),{headers:{'content-type':path.endsWith('.mp4')?'video/mp4':path.endsWith('.pdf')?'application/pdf':'image/webp','cache-control':'public,max-age=86400'}})
 if(path==='/app.js')return new Response(js,{headers:{'content-type':'text/javascript;charset=utf-8'}})
 return new Response(html,{headers:{'content-type':'text/html;charset=utf-8'}})
 }}
