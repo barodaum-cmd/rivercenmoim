@@ -106,6 +106,9 @@ function facade(n,bays,shade,end){
  p.fillStyle='rgba(30,47,72,'+shade+')';p.fillRect(0,0,tile.width,tile.height)
  surfaces.set(key,tile);return tile
 }
+let panX=0,panY=0,elevation=0
+const projection={unit:1,tilt:.71,base:0}
+function resetCamera(){panX=panY=elevation=0}
 let angle,zoom,tx,ty,tz,view,auto=false,drag=null
 function paint(){
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio,2)
@@ -114,12 +117,15 @@ function paint(){
  g.setTransform(d,0,0,d,0,0)
  const c=Math.cos(angle),s=Math.sin(angle)
  const far=Math.max(0,Math.min(1,(.86-zoom)/.78))
- const tilt=(view===0?.71:view===1?.67:.56)*(1-far)+(w<550?.96:.82)*far,up=Math.sqrt(1-tilt*tilt)
+ const defaultTilt=(view===0?.71:view===1?.67:.56)*(1-far)+(w<550?.96:.82)*far
+ projection.base=Math.asin(defaultTilt)
+ const tilt=Math.sin(Math.min(1.485,Math.max(.28,projection.base+elevation))),up=Math.sqrt(1-tilt*tilt)
  const narrow=view===0&&w/h<1.8
  const base=Math.min((w-20)/(narrow?325:278),(h-91)/(view===0?194:232))
  const fit=Math.min((w-22)/(1.4*(1697*Math.abs(c)+1253*Math.abs(s))),(h-108)/(tilt*1.4*(1253*Math.abs(c)+1697*Math.abs(s))))
  const u=view===1&&zoom>=.86?Math.min(w/109,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
- const cx=(tx-(narrow?28:0))*(1-far)-49*far,cy=ty*(1-far)-39*far,cz=tz*(1-far)
+ projection.unit=u;projection.tilt=tilt
+ const cx=panX+(tx-(narrow?28:0))*(1-far)-49*far,cy=panY+ty*(1-far)-39*far,cz=tz*(1-far)
  function point(x,y,z=0){return [w/2+((x-cx)*c-(y-cy)*s)*u,h/2+(((x-cx)*s+(y-cy)*c)*tilt-(z-cz)*up)*u]}
  function path(a){g.beginPath();for(const v of a)g.lineTo(...point(...v))}
  function poly(col,...a){path(a);g.fillStyle=col;g.fill()}
@@ -671,9 +677,9 @@ function spin(t){
 $('#orbit').onclick=()=>setSpin(!auto)
 buttons('#gardenStops',['전체','놀이터','연못','잔디광장'],i=>{
  if(view!==1)return
- stopSpin();tx=[-40,-64,-30,-22][i];ty=0;angle=-.035;zoom=i?10:4;paint()
+ stopSpin();resetCamera();tx=[-40,-64,-30,-22][i];ty=0;angle=-.035;zoom=i?10:4;paint()
 })
-buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'],i=>{stopSpin();view=i===4?0:i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-40,0,1,4,-.035],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42],[-20,1,38,.08,0]][i];$('#gardenStops').hidden=view!==1;if(view===1)$('#gardenStops button').click();syncSpin();paint()})
+buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'],i=>{stopSpin();resetCamera();view=i===4?0:i;[tx,ty,tz,zoom,angle]=[[-20,1,38,1,-.32],[-40,0,1,4,-.035],[-126,0,3,3.5,-1.46],[-191,52,5,2.15,-.42],[-20,1,38,.08,0]][i];$('#gardenStops').hidden=view!==1;if(view===1)$('#gardenStops button').click();syncSpin();paint()})
 $('#reset').onclick=()=>$('#places button').click()
 function scale(n){if(n<1&&zoom<=.08)return
  const next=zoom<=1&&n<1||zoom<.86?zoom+(n<1?-1:1)*(Math.abs(n-1)>.15?.16:.08):zoom*n
@@ -684,9 +690,34 @@ function scale(n){if(n<1&&zoom<=.08)return
  paint()}
 $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn').onclick=()=>{angle+=Math.PI/4;paint()}
 cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
-cv.onpointerdown=e=>{stopSpin();cv.setPointerCapture(e.pointerId);drag=[e.clientX,angle]}
-cv.onpointermove=e=>{if(drag){angle=drag[1]+(e.clientX-drag[0])*.009;paint()}}
-cv.onlostpointercapture=()=>drag=null
+cv.oncontextmenu=e=>e.preventDefault()
+cv.onpointerdown=e=>{
+ if(drag||!e.isPrimary||(e.button!==0&&e.button!==2))return
+ e.preventDefault()
+ stopSpin()
+ cv.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey}
+ cv.style.cursor=drag.pan?'move':'grabbing'
+}
+cv.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ drag.x=e.clientX;drag.y=e.clientY
+ if(drag.pan){
+  // Invert the ground projection so the grabbed point follows the pointer.
+  const x=dx/projection.unit,y=dy/(projection.unit*projection.tilt)
+  panX-=x*Math.cos(angle)+y*Math.sin(angle)
+  panY+=x*Math.sin(angle)-y*Math.cos(angle)
+ }else{
+  angle+=dx*.009
+  const pitch=Math.asin(projection.tilt)+dy*1.8/cv.clientHeight
+  elevation=Math.min(1.485,Math.max(.28,pitch))-projection.base
+ }
+ paint()
+}
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(drag?.id===e.pointerId){drag=null;cv.style.cursor=''}
+}
 cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();if(['ArrowUp','ArrowDown'].includes(e.key))scale(e.key==='ArrowUp'?1.1:.91);else{angle+=e.key==='ArrowLeft'?-.1:.1;paint()}}}
 $('#wide').onclick=$('#exit').onclick=()=>{let full=viewer.classList.toggle('full');$('#exit').hidden=!full;document.body.style.overflow=full?'hidden':'';paint()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('full'))$('#exit').click()})
