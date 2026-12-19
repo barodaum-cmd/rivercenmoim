@@ -26,7 +26,7 @@ body{background:#faf9f4;color:#302f26}html{scroll-padding-top:86px}.wrap{width:m
 #riverShots.single{display:block;text-align:center;background:#eef1eb;border-radius:16px}
 #riverShots.single .view{width:100%;height:clamp(360px,58vh,590px);aspect-ratio:auto}
 #riverShots.single img{object-fit:contain}
-#reels{grid-template-columns:2fr 1fr 1fr}
+#reels .view:is(:first-child,:nth-child(5)){grid-column:span 2}
 #reels .view{height:clamp(215px,24vw,340px)}
 #reels .view:after{content:'▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#172e2bc4;border:1px solid #ffffff88;color:white;border-radius:50%;width:46px;line-height:46px;text-align:center;padding-left:2px}
 .light video{display:block;width:100%;height:72svh;object-fit:contain;background:#111}
@@ -39,7 +39,8 @@ dialog:has(.plans){width:min(1060px,96vw);padding:20px}
 .plans p{font-size:13px;margin:9px 0}.plans .btn{padding:9px 13px}
 @media(max-width:760px){
 #riverShots,#reels,.tiles:not(.n1):not(.n2){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#reels .view:first-child{grid-column:1/-1;aspect-ratio:16/9;height:auto}
+#reels{grid-auto-flow:dense}
+#reels .view:is(:first-child,:nth-child(5)){grid-column:1/-1;aspect-ratio:16/9;height:auto}
 .mapNav button{padding:8px 11px;font-size:13px}
 dialog:has(.plans){padding:13px}.plans h2{font-size:21px}
 #reels .view span,#riverShots .view span{font-size:11px;left:6px;bottom:7px;padding:6px 8px;max-width:calc(100% - 12px)}
@@ -261,4 +262,4 @@ document.querySelector('header .logo').addEventListener('click',event=>{
 <footer>리버센 SK VIEW 롯데캐슬 · 주민 커뮤니티<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
 <strong class="signature">made by wanbyul</strong></footer>
 <dialog><button class="close" aria-label="닫기">×</button><article></article></dialog>
-<script src="/app.js?v=exterior-dc5c0ff"></script></html>
+<script src="/app.js?v=films-ba66977"></script></html>
