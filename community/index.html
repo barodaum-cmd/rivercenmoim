@@ -17,9 +17,9 @@ body{background:#faf9f4;color:#302f26}html{scroll-padding-top:86px}.wrap{width:m
 
 .feature{margin:42px 0 28px;scroll-margin-top:92px}
 .feature h2{margin:0}.feature .row,#films h2{margin-bottom:17px}
-#months,.mapNav{display:flex;gap:5px;flex-wrap:wrap}
-#months button,.mapNav button{padding:9px 14px;border-radius:25px;color:#355840;font-size:14px;background:#edf1e8}
-#months [aria-pressed=true],.mapNav [aria-pressed=true]{background:#426b40;color:white}
+.mapNav{display:flex;gap:5px;flex-wrap:wrap}
+.mapNav button{padding:9px 14px;border-radius:25px;color:#355840;font-size:14px;background:#edf1e8}
+.mapNav [aria-pressed=true]{background:#426b40;color:white}
 #riverShots,#reels,.tiles:not(.n1):not(.n2){display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
 #riverShots .view,.tiles .view:first-child,#reels .view{grid-row:auto}
 #riverShots .view{aspect-ratio:3/4;min-width:0}
@@ -40,7 +40,7 @@ dialog:has(.plans){width:min(1060px,96vw);padding:20px}
 @media(max-width:760px){
 #riverShots,#reels,.tiles:not(.n1):not(.n2){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #reels .view:first-child{grid-column:1/-1;aspect-ratio:16/9;height:auto}
-#months button,.mapNav button{padding:8px 11px;font-size:13px}
+.mapNav button{padding:8px 11px;font-size:13px}
 dialog:has(.plans){padding:13px}.plans h2{font-size:21px}
 #reels .view span,#riverShots .view span{font-size:11px;left:6px;bottom:7px;padding:6px 8px;max-width:calc(100% - 12px)}
 }
@@ -97,10 +97,10 @@ dialog:has(.light) .close:focus-visible{background:#162019e6;color:#ffdfaa}
 #gallery .row,#seasons .row{align-items:center}
 #gallery h2:before,#seasons h2:before,#films h2:before{display:block;font:600 11px/1.3 Arial,sans-serif;letter-spacing:.19em;color:var(--brown);margin-bottom:10px}
 #gallery h2:before{content:"RIVERCEN GALLERY"}#seasons h2:before{content:"FOUR SEASONS"}#films h2:before{content:"RIVERCEN FILMS"}
-#categories,#months{gap:6px 20px}
-#categories button,#months button{color:var(--body);background:none;border-radius:0;border-bottom:2px solid transparent;padding:10px 0}
-#categories button[aria-pressed=true],#months button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--red);font-weight:700}
-#categories button:hover,#months button:hover{color:var(--brown)}
+#categories{gap:6px 20px}
+#categories button{color:var(--body);background:none;border-radius:0;border-bottom:2px solid transparent;padding:10px 0}
+#categories button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--red);font-weight:700}
+#categories button:hover{color:var(--brown)}
 #tiles{counter-reset:photo;gap:32px 26px}
 #tiles .view{counter-increment:photo;display:flex;flex-direction:column;text-align:left;height:auto;aspect-ratio:auto;min-width:0}
 #tiles .view img{position:static;aspect-ratio:1.46;height:auto;transition:filter .3s;transform:none}
@@ -127,7 +127,7 @@ footer a:hover{color:#ffd88a}
 }
 @media(max-width:960px){.top nav.open{background:var(--ink);color:white}}
 @media(max-width:760px){
- #categories,#months{gap:3px 16px}#categories button,#months button{font-size:14px;padding:9px 0}
+ #categories{gap:3px 16px}#categories button{font-size:14px;padding:9px 0}
  #gallery,.feature{padding-top:28px}.feature{margin:40px 0}
  #gallery .row{gap:10px}#tiles,#riverShots,#reels{gap:18px 12px}
  #tiles .view span:before{margin:10px 0 5px;font-size:10px}
@@ -167,6 +167,32 @@ footer a:hover{color:#ffd88a}
 #gardenStops button{font-size:12px;padding:8px 11px}
 #gardenStops button.selected{background:#20304b;color:#fff}
 @media(max-width:600px){#gardenStops:not([hidden]){bottom:83px;left:8px}#gardenStops button{font-size:11px;padding:7px}}
+
+/* 이화교의 사계 · 롯데캐슬 브론즈 */
+#months{
+ --castle:#96785d;
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+ width:min(100%,350px);margin-left:auto;padding:4px;
+ border:1px solid #96785d55;border-radius:14px;background:#f5f0eb;
+}
+#months button{
+ position:relative;min-height:40px;padding:0;border:0;border-radius:10px;
+ background:transparent;color:#664e3a;font-size:14px;font-weight:600;
+ transition:background-color .16s,color .16s;
+}
+#months button:not([aria-pressed=true]) + button:not([aria-pressed=true])::before{
+ content:"";position:absolute;left:0;top:30%;height:40%;width:1px;background:#96785d50;
+}
+@media(hover:hover){#months button:hover{background:#e9dfd5}}
+#months button[aria-pressed=true]{
+ background:#896c52;color:white;font-weight:700;
+ box-shadow:inset 0 1px var(--castle),0 1px 3px #55371f33;
+}
+#months button:focus-visible{outline:2px solid #523822;outline-offset:1px;z-index:1}
+@media(max-width:620px){
+ #months{width:100%}
+ #months button{min-height:44px}
+}
 </style>
 <header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="SK VIEW 롯데캐슬 리버센 · 최신 버전으로 새로고침"><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span><span>리버센<small>RIVERCEN</small></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#board">주민 게시판</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
 <div class="wrap" id="home"><div class="welcome"><div><div class="kicker">리버센 SK VIEW 롯데캐슬</div><h1>중랑천을 따라 걷다<br>우리 동네, <em>리버센</em></h1><p>서울 중화동, 중랑천 옆에 1,055세대가 함께 살고 있습니다. 처음 오셨다면 단지부터 둘러보세요. 이웃과 나누고 싶은 이야기는 주민 게시판에 남겨 주세요.</p><div class="actions"><a class="btn solid" href="#gallery"><i data-i="apt"></i>사진으로 둘러보기</a><a class="btn" href="#board"><i data-i="chat"></i>주민 게시판</a></div><div class="address"><i data-i="pin"></i>서울특별시 중랑구 중랑천로 200</div></div>
