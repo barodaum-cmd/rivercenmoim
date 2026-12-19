@@ -84,6 +84,10 @@ h1 em{color:var(--brown);font-style:normal}
 .btn.solid,.btn:hover,.selected,#places .selected,.viewer button:hover,#walk button[aria-pressed=true],.mapNav [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
 .btn.solid:hover,.btn.solid:focus-visible{background:var(--brown);border-color:var(--brown)}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
+dialog .close:focus,.viewer #exit:focus{outline:none}
+dialog .close:focus-visible,.viewer #exit:focus-visible:not(:hover){color:#81532f;text-shadow:0 0 5px #d4a86780}
+dialog:has(.light) .close:focus-visible{background:#162019e6;color:#ffdfaa}
+
 .view,.tiles .view,.walkCard,.quick>*,#vr59b iframe,.viewer,.note,#riverShots.single{border-radius:0;box-shadow:none}
 .photos{gap:8px}.photos .view span,.location .view span,#riverShots .view span,#reels .view span{background:#171412b8;color:white;border-radius:2px;font-weight:500;letter-spacing:0}
 #gallery,.feature{border-top:1px solid var(--line);padding-top:40px}
