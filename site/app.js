@@ -793,7 +793,7 @@ window.addEventListener('pageshow',syncDaylight)
 const subjects=[
 ['정원 산책',['azalea','꽃길 너머 리버센'],['flowers','소나무와 화단'],['gardenBlossom','벚꽃 핀 화단'],['stroll','정원으로 가는 길'],['courtyard','동 사이 산책로'],['pond','물가의 소나무'],['canopy','분수 옆 쉼터']],
 ['수경 정원',['pine','소나무 아래 분수'],['shade','연못 옆 그늘 쉼터'],['chairs','정원의 빨간 의자'],['dusk','해 질 무렵의 연못']],
-['강변에서 본 단지',['twilight','구름 사이로 켜진 불빛'],['bank','건너편에서 본 리버센'],['bridge','다리에서 본 야경'],['evening','불 밝힌 외벽']],
+['외부 전경',['twilight','구름 사이로 켜진 불빛'],['bank','건너편에서 본 리버센'],['bridge','다리에서 본 야경'],['evening','불 밝힌 외벽']],
 ['강변 풍경',['blush','봄 저녁의 구름'],['crimson','한여름의 붉은 노을'],['mirror','강물에 비친 하늘'],['waterfront','가을 낮의 중랑천']],
 ['단지 전경',['sky','중랑천과 리버센을 한눈에'],['above','하늘에서 본 여덟 개 동']],
 ['우리 동네',['hills','멀리서 본 단지'],['panorama','산에서 바라본 중랑구'],['golf','실내 골프 연습장'],['market','저녁 장터']],
