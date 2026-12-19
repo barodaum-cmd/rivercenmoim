@@ -163,7 +163,7 @@ footer a:hover{color:#ffd88a}
 #gardenStops button.selected{background:#20304b;color:#fff}
 @media(max-width:600px){#gardenStops:not([hidden]){bottom:83px;left:8px}#gardenStops button{font-size:11px;padding:7px}}
 </style>
-<header><div class="wrap top"><a href="#home" class="logo"><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span><span>리버센<small>RIVERCEN</small></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
+<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="SK VIEW 롯데캐슬 리버센 · 최신 버전으로 새로고침"><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span><span>리버센<small>RIVERCEN</small></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
 <div class="wrap" id="home"><div class="welcome"><div><div class="kicker">리버센 SK VIEW 롯데캐슬</div><h1>중랑천을 따라 걷다<br>우리 동네, <em>리버센</em></h1><p>서울 중화동, 중랑천 옆에 1,055세대가 함께 살고 있습니다. 처음 오셨다면 단지부터 둘러보세요.</p><div class="actions"><a class="btn solid" href="#gallery"><i data-i="apt"></i>사진으로 둘러보기</a></div><div class="address"><i data-i="pin"></i>서울특별시 중랑구 중랑천로 200</div></div>
 <div class="photos"><button class="view" data-photo="pine" aria-label="수경 정원 크게 보기"><img alt="수경 정원"><span>수경 정원</span></button><button class="view" data-photo="walk" aria-label="산책로 야경 크게 보기"><img alt="산책로 야경"><span>산책로 야경</span></button><button class="view" data-photo="night" aria-label="정원 야경 크게 보기"><img alt="정원 야경"><span>정원 야경</span></button></div></div>
 <section id="gallery"><div class="row"><h2>사진으로 만나는 리버센</h2><div id="categories"></div></div><div id="tiles"></div></section><section class="feature" id="seasons">
@@ -181,6 +181,13 @@ footer a:hover{color:#ffd88a}
 <iframe title="리버센 59B 세대 실내 VR" data-src="https://lanhouse-woori-liversen1019872.netlify.app/" allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" allowfullscreen referrerpolicy="no-referrer"></iframe>
 </details>
 <script>
+document.querySelector('header .logo').addEventListener('click',event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+ event.preventDefault()
+ const url=new URL(window.location.href)
+ url.searchParams.set('v',String(Date.now()))
+ window.location.replace(url.href)
+})
 (()=>{
  const tour=document.getElementById('vr59b'),frame=tour.querySelector('iframe')
  function loadTour(){
@@ -215,4 +222,4 @@ footer a:hover{color:#ffd88a}
 <footer>리버센 SK VIEW 롯데캐슬 · 단지 안내<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
 <strong class="signature">made by wanbyul</strong></footer>
 <dialog><button class="close" aria-label="닫기">×</button><article></article></dialog>
-<script src="/app.js?v=town14"></script></html>
+<script src="/app.js?v=town15"></script></html>
