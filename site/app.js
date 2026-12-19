@@ -685,9 +685,12 @@ function scale(n){if(n<1&&zoom<=.08)return
  const next=zoom<=1&&n<1||zoom<.86?zoom+(n<1?-1:1)*(Math.abs(n-1)>.15?.16:.08):zoom*n
  setZoom(next)
 }
-function setZoom(next){
+function setZoom(next,fromTouch=false){
+ if(fromTouch)next=Math.max(.08,next)
+ else{
  if(next<=.081&&zoom<=.08)return
  if(next<=.081){$('#places button:last-child').click();return}
+ }
  zoom=Math.min(10,next)
  if(zoom<.86&&view!==0){view=0;$('#gardenStops').hidden=true;syncSpin();tx=-20;ty=1;tz=38}
  if(view===0)Array.from($('#places').children).forEach((el,k)=>el.classList.toggle('selected',k===(zoom<.86?4:0)))
@@ -696,9 +699,26 @@ $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn')
 cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
 cv.oncontextmenu=e=>e.preventDefault()
 const tourTouches=new Map()
-function fingerGap(){
+function panBy(dx,dy){
+ const x=dx/projection.unit,y=dy/(projection.unit*projection.tilt)
+ panX-=x*Math.cos(angle)+y*Math.sin(angle)
+ panY+=x*Math.sin(angle)-y*Math.cos(angle)
+}
+let touchFrame=0,previousPair=null
+function readPair(){
  const [a,b]=tourTouches.values()
- return Math.max(2,Math.hypot(a.x-b.x,a.y-b.y))
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:Math.max(2,Math.hypot(a.x-b.x,a.y-b.y))}
+}
+// Sample both pointers once per frame so parallel drags don't cause transient zoom.
+function applyPair(){
+ touchFrame=0
+ if(tourTouches.size!==2||!previousPair)return
+ const pair=readPair()
+ panBy(pair.x-previousPair.x,pair.y-previousPair.y)
+ const next=zoom*(pair.gap/previousPair.gap)
+ previousPair=pair
+ if(next===zoom)paint()
+ else setZoom(next,true)
 }
 cv.onpointerdown=e=>{
  if(e.pointerType==='touch'){
@@ -709,6 +729,7 @@ cv.onpointerdown=e=>{
   const finger={id:e.pointerId,x:e.clientX,y:e.clientY,pan:false}
   tourTouches.set(e.pointerId,finger)
   drag=tourTouches.size===1?finger:null
+  if(!drag)previousPair=readPair()
   return
  }
  if(tourTouches.size||drag||!e.isPrimary||(e.button!==0&&e.button!==2))return
@@ -722,20 +743,15 @@ cv.onpointermove=e=>{
  if(e.pointerType==='touch'&&tourTouches.size===2){
   const finger=tourTouches.get(e.pointerId)
   if(!finger)return
-  const previous=fingerGap()
   finger.x=e.clientX;finger.y=e.clientY
-  const gap=fingerGap()
-  if(gap!==previous)setZoom(zoom*gap/previous)
+  if(!touchFrame)touchFrame=requestAnimationFrame(applyPair)
   return
  }
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  drag.x=e.clientX;drag.y=e.clientY
  if(drag.pan){
-  // Invert the ground projection so the grabbed point follows the pointer.
-  const x=dx/projection.unit,y=dy/(projection.unit*projection.tilt)
-  panX-=x*Math.cos(angle)+y*Math.sin(angle)
-  panY+=x*Math.sin(angle)-y*Math.cos(angle)
+  panBy(dx,dy)
  }else{
   angle-=dx*.009
   const pitch=Math.asin(projection.tilt)+dy*1.8/cv.clientHeight
@@ -744,7 +760,14 @@ cv.onpointermove=e=>{
  paint()
 }
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
- if(tourTouches.delete(e.pointerId)){
+ if(tourTouches.has(e.pointerId)){
+  if(touchFrame){
+   cancelAnimationFrame(touchFrame)
+   if(e.type==='pointerup')applyPair()
+   touchFrame=0
+  }
+  previousPair=null
+  tourTouches.delete(e.pointerId)
   // Resume orbit from the remaining finger's current position.
   drag=tourTouches.values().next().value||null
   return
