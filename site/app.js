@@ -683,6 +683,10 @@ buttons('#places',['단지 전경','정원','산책로','물가','주변 지도'
 $('#reset').onclick=()=>$('#places button').click()
 function scale(n){if(n<1&&zoom<=.08)return
  const next=zoom<=1&&n<1||zoom<.86?zoom+(n<1?-1:1)*(Math.abs(n-1)>.15?.16:.08):zoom*n
+ setZoom(next)
+}
+function setZoom(next){
+ if(next<=.081&&zoom<=.08)return
  if(next<=.081){$('#places button:last-child').click();return}
  zoom=Math.min(10,next)
  if(zoom<.86&&view!==0){view=0;$('#gardenStops').hidden=true;syncSpin();tx=-20;ty=1;tz=38}
@@ -691,8 +695,23 @@ function scale(n){if(n<1&&zoom<=.08)return
 $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn').onclick=()=>{angle+=Math.PI/4;paint()}
 cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
 cv.oncontextmenu=e=>e.preventDefault()
+const tourTouches=new Map()
+function fingerGap(){
+ const [a,b]=tourTouches.values()
+ return Math.max(2,Math.hypot(a.x-b.x,a.y-b.y))
+}
 cv.onpointerdown=e=>{
- if(drag||!e.isPrimary||(e.button!==0&&e.button!==2))return
+ if(e.pointerType==='touch'){
+  if((drag&&!tourTouches.size)||tourTouches.size>=2)return
+  e.preventDefault()
+  stopSpin()
+  cv.setPointerCapture(e.pointerId)
+  const finger={id:e.pointerId,x:e.clientX,y:e.clientY,pan:false}
+  tourTouches.set(e.pointerId,finger)
+  drag=tourTouches.size===1?finger:null
+  return
+ }
+ if(tourTouches.size||drag||!e.isPrimary||(e.button!==0&&e.button!==2))return
  e.preventDefault()
  stopSpin()
  cv.setPointerCapture(e.pointerId)
@@ -700,6 +719,15 @@ cv.onpointerdown=e=>{
  cv.style.cursor=drag.pan?'move':'grabbing'
 }
 cv.onpointermove=e=>{
+ if(e.pointerType==='touch'&&tourTouches.size===2){
+  const finger=tourTouches.get(e.pointerId)
+  if(!finger)return
+  const previous=fingerGap()
+  finger.x=e.clientX;finger.y=e.clientY
+  const gap=fingerGap()
+  if(gap!==previous)setZoom(zoom*gap/previous)
+  return
+ }
  if(!drag||drag.id!==e.pointerId)return
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
  drag.x=e.clientX;drag.y=e.clientY
@@ -716,6 +744,11 @@ cv.onpointermove=e=>{
  paint()
 }
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(tourTouches.delete(e.pointerId)){
+  // Resume orbit from the remaining finger's current position.
+  drag=tourTouches.values().next().value||null
+  return
+ }
  if(drag?.id===e.pointerId){drag=null;cv.style.cursor=''}
 }
 cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();if(['ArrowUp','ArrowDown'].includes(e.key))scale(e.key==='ArrowUp'?1.1:.91);else{angle+=e.key==='ArrowLeft'?-.1:.1;paint()}}}
