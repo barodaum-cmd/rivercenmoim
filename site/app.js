@@ -709,7 +709,7 @@ cv.onpointermove=e=>{
   panX-=x*Math.cos(angle)+y*Math.sin(angle)
   panY+=x*Math.sin(angle)-y*Math.cos(angle)
  }else{
-  angle+=dx*.009
+  angle-=dx*.009
   const pitch=Math.asin(projection.tilt)+dy*1.8/cv.clientHeight
   elevation=Math.min(1.485,Math.max(.28,pitch))-projection.base
  }
