@@ -13,9 +13,9 @@ $('#copy').onclick=async function(){let a='서울특별시 중랑구 중랑천�
 function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children)x.classList.toggle('selected',x===b);fn(i)};if(!i)b.click()})}
 const walkSpots=[
  {title:'중랑체육공원',query:'중화체육공원',text:'이화교 아래 중랑천 둔치를 따라 가볍게 걸어보세요. 지도에는 중화체육공원으로 표시됩니다.',photo:media.blue,position:'50% 78%',credit:'이화교와 중랑천 둔치'},
- {title:'봉화산둘레길',query:'중랑구 봉수대공원',text:'봉수대공원에서 봉화산 마실 둘레길로 들어서세요. 소나무와 참나무 사이를 걷다가 여유에 맞춰 돌아오세요.',photo:'https://gil.seoul.go.kr/common/file/download.do?enc=IfX%2BW1NwCfGHrvRWaavNilpYJaNXOHws6obZQWqpXYw%3D',credit:'서울둘레길 · 봉화산 마실 둘레길',source:'https://gil.seoul.go.kr/trail/view.do?sc_trailSeCd=SE001&sc_trailSn=121'},
- {title:'중랑장미공원',query:'중랑장미공원',text:'중랑천을 따라 장미 터널을 걸어보세요. 꽃이 피는 5월에는 아치마다 다른 색의 장미를 만날 수 있어요.',photo:'https://mediahub.seoul.go.kr/uploads/mediahub/2021/05/KLwcJmtvCySeZNeqVPepULyUPJhSDkLP.JPG',credit:'내 손안에 서울 · ⓒ 정향선'},
- {title:'용마폭포공원',query:'용마폭포공원',text:'용마산 기슭의 바위 절벽과 세 갈래 인공폭포를 둘러보세요. 물줄기를 보려면 방문 전 폭포 가동 시간을 확인하세요.',photo:'https://mediahub.seoul.go.kr/uploads/mediahub/2022/06/qwKojtXrxAmgeHPgbqrSjHsuTqsyboTH.jpg',credit:'내 손안에 서울 · ⓒ 박우영'}
+ {title:'봉화산둘레길',query:'중랑구 봉수대공원',text:'봉수대공원에서 봉화산 마실 둘레길로 들어서세요. 소나무와 참나무 사이를 걷다가 여유에 맞춰 돌아오세요.',photo:"/media/bonghwa.png",backup:'https://gil.seoul.go.kr/common/file/download.do?enc=IfX%2BW1NwCfGHrvRWaavNilpYJaNXOHws6obZQWqpXYw%3D',credit:'서울둘레길 · 봉화산 마실 둘레길',source:'https://gil.seoul.go.kr/trail/view.do?sc_trailSeCd=SE001&sc_trailSn=121'},
+ {title:'중랑장미공원',query:'중랑장미공원',text:'중랑천을 따라 장미 터널을 걸어보세요. 꽃이 피는 5월에는 아치마다 다른 색의 장미를 만날 수 있어요.',photo:"/media/rose.jpg",backup:'https://mediahub.seoul.go.kr/uploads/mediahub/2021/05/KLwcJmtvCySeZNeqVPepULyUPJhSDkLP.JPG',credit:'내 손안에 서울 · ⓒ 정향선'},
+ {title:'용마폭포공원',query:'용마폭포공원',text:'용마산 기슭의 바위 절벽과 세 갈래 인공폭포를 둘러보세요. 물줄기를 보려면 방문 전 폭포 가동 시간을 확인하세요.',photo:"/media/yongma.jpg",backup:'https://mediahub.seoul.go.kr/uploads/mediahub/2022/06/qwKojtXrxAmgeHPgbqrSjHsuTqsyboTH.jpg',credit:'내 손안에 서울 · ⓒ 박우영'}
 ]
 const walkSources=["https://m.blog.naver.com/cwopenspace/223430620148","https://m.cafe.daum.net/sindongwha/PIwF/1372?listURI=%2Fsindongwha%2FPIwF","https://mediahub.seoul.go.kr/archives/2001725","https://mediahub.seoul.go.kr/archives/2004745"]
 function walkDrawing(i){
@@ -35,7 +35,11 @@ function chooseWalk(i){
  img.referrerPolicy='no-referrer';img.style.objectPosition=spot.position||'center'
  link.textContent=spot.credit;link.href=spot.source||walkSources[i];link.target='_blank';link.rel='noopener noreferrer';link.style.color='inherit'
  caption.append(link)
- img.onerror=()=>{img.onerror=null;img.src=walkDrawing(i);caption.textContent=img.alt=spot.title+' 안내 그림'}
+ img.onerror=()=>{
+  img.onerror=()=>{img.onerror=null;img.src=walkDrawing(i);caption.textContent=img.alt=spot.title+' 안내 그림'}
+  img.src=spot.backup||media.bridge
+  if(!spot.backup)link.textContent=img.alt='이화교와 중랑천'
+ }
  img.src=spot.photo
  $('#walkPhoto').replaceChildren(img,caption)
  $('#walkTitle').textContent=spot.title

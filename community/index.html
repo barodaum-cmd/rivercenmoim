@@ -52,7 +52,7 @@ dialog:has(.plans){padding:13px}.plans h2{font-size:21px}
 #walk button[aria-pressed=true]{background:#426b40;color:#fff}
 #rest .walkNote{font-size:14px;margin:14px 0 22px;line-height:1.7}
 .walkCard{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;background:#fff;border:1px solid #e5e6dd;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px #3747320a}
-#walkPhoto{position:relative;align-self:stretch;min-height:310px;overflow:hidden;background:#e3ecdb}
+#walkPhoto{position:relative;width:100%;min-width:0;align-self:stretch;min-height:310px;overflow:hidden;background:#e3ecdb}
 #walkPhoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #walkPhoto figcaption{position:absolute;right:12px;bottom:10px;padding:5px 9px;background:#18241ebe;color:#fff;border-radius:7px;font-size:11px}
 .walkInfo{padding:clamp(24px,3vw,44px)}
@@ -60,7 +60,7 @@ dialog:has(.plans){padding:13px}.plans h2{font-size:21px}
 #route{line-height:1.8;word-break:keep-all;margin:13px 0 22px}
 #walkMore{display:inline-block;margin-top:20px;color:#41643e;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 #visit{background:#eef2e9}
-@media(max-width:760px){.walkCard{grid-template-columns:1fr}#walkPhoto{min-height:0;aspect-ratio:16/10}#walk button{padding:10px 14px;font-size:14px}#walk{gap:5px}.walkInfo{padding:21px}#rest .actions{gap:7px}#rest .btn{font-size:14px;padding:11px 14px}}
+@media(max-width:760px){.walkCard{grid-template-columns:1fr}#walkPhoto{min-height:165px;aspect-ratio:16/10;align-self:start}#walk button{padding:10px 14px;font-size:14px}#walk{gap:5px}.walkInfo{padding:21px}#rest .actions{gap:7px}#rest .btn{font-size:14px;padding:11px 14px}}
 #zigbang{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 20px;margin-top:18px;border:1px solid #e2e5d8;border-radius:14px;background:#fff;scroll-margin-top:110px}
 #zigbang div{flex:1 1 255px}#zigbang h3{font-size:18px;margin:0}#zigbang p{font-size:14px;color:#52604e;margin:6px 0 0;line-height:1.6}
 #zigbang svg{width:110px;height:110px;stroke:none;fill:#101910}#zigbang .btn{margin:0;font-size:15px;padding:12px 18px}
@@ -211,7 +211,7 @@ document.querySelector('header .logo').addEventListener('click',event=>{
 <section id="rest"><div class="eyebrow">RIVERSIDE BREAK</div>
 <div class="row"><h2>중랑천 산책 쉼터</h2><div id="walk" role="group" aria-label="산책 시간 선택"></div></div>
 <p class="walkNote">시간을 골라 산책지를 찾아보세요. 표시된 시간은 추천 기준이며, 실제 이동 시간은 지도에서 확인하세요.</p>
-<div class="walkCard"><figure id="walkPhoto"></figure>
+<div class="walkCard"><figure id="walkPhoto"><img src="/media/blue.webp" alt="이화교와 중랑천 둔치" style="object-position:50% 78%"></figure>
 <div class="walkInfo"><div aria-live="polite"><h3 id="walkTitle"></h3><p id="route"></p></div>
 <div class="actions"><a class="btn solid" id="walkNaver" target="_blank" rel="noopener noreferrer">네이버 지도 ↗</a><a class="btn" id="walkKakao" target="_blank" rel="noopener noreferrer">카카오맵 ↗</a></div>
 <a id="walkMore" target="_blank" rel="noopener noreferrer">산책지 소개 읽기 ↗</a></div></div></section>
@@ -219,4 +219,4 @@ document.querySelector('header .logo').addEventListener('click',event=>{
 <footer>리버센 SK VIEW 롯데캐슬 · 주민 커뮤니티<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
 <strong class="signature">made by wanbyul</strong></footer>
 <dialog><button class="close" aria-label="닫기">×</button><article></article></dialog>
-<script src="/app.js?v=town15"></script></html>
+<script src="/app.js?v=town16"></script></html>
