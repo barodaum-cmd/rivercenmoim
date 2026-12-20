@@ -629,7 +629,7 @@ function paint(){
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
- g.font='600 '+(w<550?9:12)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+ g.font='600 '+(w<550?9:12)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
  if(regional){
   const compact=w<600,occupied=[]
   const bounds=cv.getBoundingClientRect()
@@ -637,7 +637,7 @@ function paint(){
    const b=el.getBoundingClientRect()
    occupied.push([b.left-bounds.left-3,b.top-bounds.top-3,b.right-bounds.left+3,b.bottom-bounds.top+3])
   }
-  g.font='bold '+(compact?11:13)+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+  g.font='bold '+(compact?11:13)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
   const badges=[]
   for(const [x,y,z,name,color] of pins){
    const [a,b]=point(...map(x,y,z))
