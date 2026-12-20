@@ -46,6 +46,7 @@ function chooseWalk(i){
  $('#route').textContent=spot.text
  $('#walkNaver').href='https://map.naver.com/p/search/'+q
  $('#walkKakao').href='https://map.kakao.com/?q='+q
+ $('#walkGoogle').href='https://www.google.com/maps/search/?api=1&query='+q
  $('#walkMore').href=walkSources[i]
  Array.from($('#walk').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
 }
