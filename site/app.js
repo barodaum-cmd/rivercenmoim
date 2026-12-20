@@ -869,7 +869,7 @@ $('#months button').click()
 for(const [id,label,hasSound] of [['flight','하늘에서 본 단지 · 18초'],['fountain','정원 산책 · 11초'],['afterglow','중랑천 노을 · 17초'],
  ['rainyReturn','비 오는 날의 귀갓길 · 21초',true],
  ['aerialGarden','하늘에서 본 정원 · 30초'],
- ['moonRiver','이화교의 밤 · 40초']]){
+ ['moonRiver','이화교 타임랩스 · 40초']]){
  const b=cover(id,label,()=>{
   show('<figure class="light" style="margin:0"><video controls playsinline preload="none"></video><figcaption></figcaption></figure>')
   const v=article.querySelector('video')
