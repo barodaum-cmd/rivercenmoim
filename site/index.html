@@ -238,8 +238,39 @@ margin-left:auto;padding:4px;
  #rest .walkMaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  #rest .walkMaps .btn{padding-inline:2px;font-size:clamp(11px,3.3vw,14px)}
 }
+/* Expand from the menu trigger. The sticky header owns the full width. */
+@media(max-width:960px){
+ header .top{position:static}
+ header .top nav,header .top nav.open{
+  display:grid;position:absolute;inset:100% 0 auto;width:auto;
+  max-height:calc(100svh - 67px);overflow:auto;overscroll-behavior:contain;
+  background:var(--ink);color:white;padding:20px 5.5%;gap:0;
+  transform-origin:var(--origin-x,95%) var(--origin-y,-33px);
+  transform:scale(.08,.04);opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .23s ease-in,opacity .16s ease-in,visibility 0s .23s
+ }
+ header .top nav.open{
+  transform:none;opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .38s cubic-bezier(.18,.85,.23,1),opacity .2s,visibility 0s
+ }
+ header .top nav a{padding:13px 0}
+}
+dialog:has(.light){background:rgba(17,23,24,.42);color:white}
+dialog:has(.light)::backdrop{
+ background:rgba(12,16,20,.48);
+ -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)
+}
+.light .photoSpace,.light video{background:rgba(12,16,20,.15)}
+.light .photoSpace:not(.magnify){overflow:hidden}
+.light small{color:#eee}
+dialog.sharing .light,dialog.sharing .close{opacity:0;pointer-events:none}
+dialog .sharedFrame{position:fixed;display:block;max-width:none;max-height:none;object-fit:cover;pointer-events:none;z-index:2}
+@media(prefers-reduced-motion:reduce){
+ header .top nav,header .top nav.open{transition:none}
+}
+
 </style>
-<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen</span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
+<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen</span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav id="mainNavigation"><a href="#about">단지 소개</a><a href="#gallery">둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" aria-controls="mainNavigation" aria-expanded="false" data-i="menu" aria-label="메뉴 열기"></button></div></header>
 <div id="home" class="welcome">
 <h1 aria-label="rivercen"><svg viewBox="0 0 953 196" aria-hidden="true" class="mast">
 <defs>
@@ -313,4 +344,4 @@ document.querySelector('header .logo').addEventListener('click',event=>{
 <footer>리버센 SK VIEW 롯데캐슬 · 단지 안내<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://www.lottecastle.co.kr/APT/AT00391/main/index.do">롯데캐슬 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
 <strong class="signature">made by wanbyul</strong></footer>
 <dialog><button class="close" aria-label="닫기">×</button><article></article></dialog>
-<script src="/app.js?v=films-df053a1"></script></html>
+<script src="/app.js?v=motion-93e4894"></script></html>

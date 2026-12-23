@@ -2,12 +2,89 @@ const media={"rainyReturn":"/media/rainyReturn.jpg","rainyReturnMovie":"/media/r
 const $=s=>document.querySelector(s), icons={pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',apt:'M2 22h20M4 22V6l10-4v20m0-14h6v14M8 9h2m-2 4h2m-2 4h2m7-5h.1M17 16h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',chat:'M16 13a8 7 0 1 0-11 2l-1 4 5-3m13 0a6 5 0 1 0-4 5l4 1-1-3M6 9h.1m3 0h.1m3 0h.1',leaf:'M5 19C-1 6 13 7 21 2c2 13-5 21-16 17Zm-3 3L16 9M9 16v-5m3 2h4',menu:'M2 6h20M2 12h20M2 18h20',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',play:'M8 5v14l11-7z',pause:'M8 5v14M16 5v14'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
-$('#menu').onclick=()=>$('nav').classList.toggle('open')
-$('nav').onclick=()=>$('nav').classList.remove('open')
+const menuButton=$('#menu'),mobileNav=$('header nav'),compact=matchMedia('(max-width:960px)')
+function toggleNavigation(open){
+ const trigger=menuButton.getBoundingClientRect(),bar=$('header').getBoundingClientRect()
+ if(open){
+  mobileNav.style.setProperty('--origin-x',(trigger.left+trigger.width/2-bar.left)+'px')
+  mobileNav.style.setProperty('--origin-y',(trigger.top+trigger.height/2-bar.bottom)+'px')
+ }
+ mobileNav.classList.toggle('open',open)
+ mobileNav.inert=compact.matches&&!open
+ menuButton.setAttribute('aria-expanded',String(open))
+ menuButton.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기')
+}
+toggleNavigation(false)
+menuButton.onclick=()=>toggleNavigation(!mobileNav.classList.contains('open'))
+mobileNav.onclick=()=>toggleNavigation(false)
+compact.addEventListener('change',()=>toggleNavigation(false))
+document.addEventListener('pointerdown',e=>{
+ if(mobileNav.classList.contains('open')&&!e.target.closest('header'))toggleNavigation(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&mobileNav.classList.contains('open')){
+  toggleNavigation(false)
+  menuButton.focus()
+ }
+})
+mobileNav.addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&!e.shiftKey&&e.target===mobileNav.lastElementChild)toggleNavigation(false)
+})
+menuButton.addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&!e.shiftKey&&mobileNav.classList.contains('open')){
+  e.preventDefault();mobileNav.querySelector('a').focus()
+ }
+})
 document.querySelectorAll('a[href^="https"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'})
 const modal=$('dialog'),article=$('article')
-$('.close').onclick=()=>modal.close()
-function show(html){article.innerHTML=html;modal.showModal()}
+let mediaSource=null,flightAnimation=null
+function animateMedia(back=false){
+ const target=article.querySelector('#enlarged,video')
+ const source=mediaSource
+ const finish=()=>{if(back&&modal.open)modal.close()}
+ if(!target||!source?.naturalWidth||!source.animate||matchMedia('(prefers-reduced-motion: reduce)').matches||
+    (target.tagName==='IMG'&&target.src!==source.src)||article.querySelector('.magnify'))return finish()
+ const from=source.getBoundingClientRect(),box=target.getBoundingClientRect()
+ if(!from.width||!box.width||from.bottom<=0||from.top>=innerHeight)return finish()
+ const w=target.videoWidth||source.naturalWidth,h=target.videoHeight||source.naturalHeight
+ const scale=Math.min(box.width/w,box.height/h)
+ const frame=source.cloneNode(false)
+ frame.removeAttribute('id')
+ frame.alt='';frame.loading='eager';frame.className='sharedFrame'
+ frame.style.objectFit=getComputedStyle(source).objectFit
+ frame.style.objectPosition=getComputedStyle(source).objectPosition
+ const rect=(x,y,width,height)=>({left:x+'px',top:y+'px',width:width+'px',height:height+'px'})
+ const start=rect(from.left,from.top,from.width,from.height)
+ const end=rect(box.left+(box.width-w*scale)/2,box.top+(box.height-h*scale)/2,w*scale,h*scale)
+ Object.assign(frame.style,end)
+ modal.append(frame)
+ modal.classList.add('sharing')
+ const animation=flightAnimation=frame.animate(back?[end,start]:[start,end],{
+  duration:back?240:390,easing:'cubic-bezier(.22,.75,.2,1)',fill:'both'
+ })
+ function cleanup(){
+  frame.remove()
+  if(flightAnimation===animation){flightAnimation=null;modal.classList.remove('sharing')}
+ }
+ animation.onfinish=()=>{cleanup();finish()}
+ animation.oncancel=cleanup
+}
+function dismissViewer(){
+ if(flightAnimation){flightAnimation.cancel();modal.close();return}
+ article.querySelector('video')?.pause()
+ animateMedia(true)
+}
+$('.close').onclick=dismissViewer
+modal.addEventListener('cancel',e=>{e.preventDefault();dismissViewer()})
+modal.addEventListener('close',()=>{
+ flightAnimation?.cancel()
+ mediaSource=null
+})
+function show(html,trigger){
+ mediaSource=trigger?.querySelector('img')||null
+ article.innerHTML=html
+ modal.showModal()
+}
 
 $('#copy').onclick=async function(){let a='서울특별시 중랑구 중랑천로 200';try{await navigator.clipboard.writeText(a);this.textContent='복사 완료';setTimeout(()=>this.textContent='주소 복사',1800)}catch{prompt('주소를 복사하세요',a)}}
 function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children)x.classList.toggle('selected',x===b);fn(i)};if(!i)b.click()})}
@@ -815,15 +892,15 @@ function displayGroup(i){
     b.className='view'
     b.innerHTML='<img alt="" loading="lazy"><span>'+pic.label+'</span>'
     b.firstChild.src=urlFor(pic.id)
-    b.onclick=()=>openImage(pic.id,album)
+    b.onclick=()=>openImage(pic.id,album,b)
     tiles.appendChild(b)
   }
 }
 subjects.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>displayGroup(i);tabs.append(b)})
 let showing=[]
-function openImage(id,group=entries){
+function openImage(id,group=entries,trigger){
   showing=group;focusPic=group.findIndex(p=>p.id===id)
-  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진">‹</button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진">›</button></div></div>')
+  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진">‹</button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진">›</button></div></div>',trigger)
   $('#before').onclick=()=>step(-1);$('#after').onclick=()=>step(1)
   $('#before').hidden=$('#after').hidden=group.length<2
   $('#enlarged').onclick=()=>$('.photoSpace').classList.toggle('magnify')
@@ -831,6 +908,7 @@ function openImage(id,group=entries){
   $('#enlarged').ontouchstart=e=>start=e.touches[0].clientX
   $('#enlarged').ontouchend=e=>{let dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>60&&!$('.photoSpace').classList.contains('magnify'))step(dx>0?-1:1)}
   step(0)
+  animateMedia()
 }
 function step(d){
   focusPic=(focusPic+d+showing.length)%showing.length
@@ -841,7 +919,7 @@ function step(d){
   $('#counter').textContent=p.category+'  ·  '+(focusPic+1)+' / '+showing.length+'  ·  사진을 누르면 확대됩니다'
 }
 modal.addEventListener('keydown',e=>{if(!$('#enlarged'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)})
-document.querySelectorAll('[data-photo]').forEach(b=>{const k=b.dataset.photo;b.querySelector('img').src=urlFor(k);b.onclick=()=>openImage(k)})
+document.querySelectorAll('[data-photo]').forEach(b=>{const k=b.dataset.photo;b.querySelector('img').src=urlFor(k);b.onclick=()=>openImage(k,entries,b)})
 displayGroup(0)
 
 const riverAlbum=[
@@ -862,7 +940,7 @@ buttons('#months',seasons,i=>{
  const photos=i?group:seasons.slice(1).map(s=>group.find(p=>p.season===s))
  const panel=$('#riverShots')
  panel.classList.toggle('single',photos.length===1)
- panel.replaceChildren(...photos.map(p=>cover(p.id,i?p.label:p.season+' · '+p.label.split(' · ')[1],()=>openImage(p.id,group))))
+ panel.replaceChildren(...photos.map(p=>cover(p.id,i?p.label:p.season+' · '+p.label.split(' · ')[1],event=>openImage(p.id,group,event.currentTarget))))
  Array.from($('#months').children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
 })
 $('#months button').click()
@@ -871,10 +949,11 @@ for(const [id,label,hasSound] of [['flight','하늘에서 본 단지 · 18초'],
  ['aerialGarden','하늘에서 본 정원 · 30초'],
  ['moonRiver','이화교 타임랩스 · 40초']]){
  const b=cover(id,label,()=>{
-  show('<figure class="light" style="margin:0"><video controls playsinline preload="none"></video><figcaption></figcaption></figure>')
+  show('<figure class="light" style="margin:0"><video controls playsinline preload="none"></video><figcaption></figcaption></figure>',b)
   const v=article.querySelector('video')
   v.poster=media[id];v.src=media[id+'Movie'];v.setAttribute('aria-label',label)
   article.querySelector('figcaption').textContent=label+(hasSound?'':' · 소리 없는 영상')
+  animateMedia()
   v.play().catch(()=>{})
  })
  b.setAttribute('aria-label',label+' 영상 재생');$('#reels').append(b)
