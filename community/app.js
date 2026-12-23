@@ -17,7 +17,7 @@ const walkSpots=[
  {title:'중랑장미공원',query:'중랑장미공원',text:'중랑천을 따라 장미 터널을 걸어보세요. 꽃이 피는 5월에는 아치마다 다른 색의 장미를 만날 수 있어요.',photo:"/media/rose.jpg",backup:'https://mediahub.seoul.go.kr/uploads/mediahub/2021/05/KLwcJmtvCySeZNeqVPepULyUPJhSDkLP.JPG',credit:'내 손안에 서울 · ⓒ 정향선'},
  {title:'용마폭포공원',query:'용마폭포공원',text:'용마산 기슭의 바위 절벽과 세 갈래 인공폭포를 둘러보세요. 물줄기를 보려면 방문 전 폭포 가동 시간을 확인하세요.',photo:"/media/yongma.jpg",backup:'https://mediahub.seoul.go.kr/uploads/mediahub/2022/06/qwKojtXrxAmgeHPgbqrSjHsuTqsyboTH.jpg',credit:'내 손안에 서울 · ⓒ 박우영'}
 ]
-const walkSources=["https://m.blog.naver.com/cwopenspace/223430620148","https://m.cafe.daum.net/sindongwha/PIwF/1372?listURI=%2Fsindongwha%2FPIwF","https://mediahub.seoul.go.kr/archives/2001725","https://mediahub.seoul.go.kr/archives/2004745"]
+const walkSources=["https://www.dfmc.kr:8443/course/sports/fmcs/182","https://m.cafe.daum.net/sindongwha/PIwF/1372?listURI=%2Fsindongwha%2FPIwF","https://mediahub.seoul.go.kr/archives/2001725","https://mediahub.seoul.go.kr/archives/2004745"]
 function walkDrawing(i){
  const trees=Array.from({length:14},(_,j)=>{
   const x=j<7?j*44:800-(j-7)*44,y=85+(j%4)*24
