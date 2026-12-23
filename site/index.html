@@ -209,8 +209,7 @@ margin-left:auto;padding:4px;
  #months{width:100%}
  :is(#categories,#months) button{min-height:44px}
 }
-.rivercenName{display:inline-flex;align-items:flex-end;gap:6px;color:#22231e;font:900 25px/1 Arial,sans-serif;letter-spacing:-.075em}
-.rivercenName span{font:600 13px Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.06em}
+.rivercenName{color:#22231e;font:900 25px/1 Arial,sans-serif;letter-spacing:-.075em}
 .top .logo:is(:hover,:focus-visible) .rivercenName{color:#963e17}
 #home.welcome{display:block;width:auto;margin-inline:clamp(14px,1.65vw,36px);padding:0 0 clamp(28px,4vw,64px)}
 .welcome h1{margin:1.2vw 0 0;width:100%;line-height:0}
@@ -227,11 +226,8 @@ margin-left:auto;padding:4px;
 .welcome .mast>*{mix-blend-mode:multiply}
 @media(max-width:700px),(min-width:961px) and (max-width:1100px){
  .rivercenName{font-size:22px}
- .rivercenName span{font-size:12px}
 }
 @media(max-width:445px){
- .rivercenName{flex-direction:column;align-items:flex-start;gap:2px}
- .rivercenName span{letter-spacing:-.04em}
  .top .castleMark{width:clamp(88px,27vw,117px)}
 }
 
@@ -243,7 +239,7 @@ margin-left:auto;padding:4px;
  #rest .walkMaps .btn{padding-inline:2px;font-size:clamp(11px,3.3vw,14px)}
 }
 </style>
-<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen<span>리버센</span></span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
+<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen</span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
 <div id="home" class="welcome">
 <h1 aria-label="rivercen"><svg viewBox="0 0 953 196" aria-hidden="true" class="mast">
 <defs>
