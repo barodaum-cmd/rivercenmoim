@@ -209,11 +209,22 @@ margin-left:auto;padding:4px;
  #months{width:100%}
  :is(#categories,#months) button{min-height:44px}
 }
-.top .logo{color:#8b2332;font-weight:600}
-/* Match the visible edges of 리 and 센, excluding LotteCastle's side bearings. */
-.rivercenName{width:2.7em;letter-spacing:0;font-kerning:none}
-.rivercenName small{display:block;font-size:.44em;margin-left:.2132em;letter-spacing:.167em}
-@media(min-width:1101px){.top .logo{font-size:24px}}
+.rivercenName{display:inline-flex;align-items:flex-end;gap:6px;color:#22231e;font:900 25px/1 Arial,sans-serif;letter-spacing:-.075em}
+.rivercenName span{font:600 13px Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.06em}
+.welcome>div:first-child{min-width:0}
+.welcome h1{margin:clamp(20px,3vw,48px) 0;line-height:1}
+.welcome .mast{display:block;width:100%;height:auto;stroke:none;fill:#d5692c;overflow:visible;isolation:isolate}
+.welcome .mast>*{mix-blend-mode:multiply}
+@media(max-width:700px),(min-width:961px) and (max-width:1100px){
+ .rivercenName{font-size:22px}
+ .rivercenName span{font-size:12px}
+}
+@media(max-width:445px){
+ .rivercenName{flex-direction:column;align-items:flex-start;gap:2px}
+ .rivercenName span{letter-spacing:-.04em}
+ .top .castleMark{width:clamp(88px,27vw,117px)}
+}
+
 #rest .walkMaps .btn,#visit .actions .btn{white-space:nowrap}
 @media(max-width:600px){
  #visit .actions,.location .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -222,8 +233,19 @@ margin-left:auto;padding:4px;
  #rest .walkMaps .btn{padding-inline:2px;font-size:clamp(11px,3.3vw,14px)}
 }
 </style>
-<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">리버센<small>RIVERCEN</small></span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
-<div class="wrap" id="home"><div class="welcome"><div><div class="kicker">리버센 SK VIEW 롯데캐슬</div><h1>중랑천을 따라 걷다<br>우리 동네, <em>리버센</em></h1><p>서울 중화동, 중랑천 옆에 1,055세대가 함께 살고 있습니다. 처음 오셨다면 단지부터 둘러보세요.</p><div class="actions"><a class="btn solid" href="#gallery"><i data-i="apt"></i>사진으로 둘러보기</a></div><div class="address"><i data-i="pin"></i>서울특별시 중랑구 중랑천로 200</div></div>
+<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen<span>리버센</span></span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
+<div class="wrap" id="home"><div class="welcome"><div><div class="kicker">리버센 SK VIEW 롯데캐슬</div><h1 aria-label="rivercen"><svg viewBox="0 0 953 196" aria-hidden="true" class="mast">
+<defs>
+<path id="rc-r" d="M0 51H52V80Q65 45 110 48V100Q54 92 54 145V193H0Z"/>
+<path id="rc-e" fill-rule="evenodd" d="M153 133H54C56 161 93 168 103 146H153C137 217 0 214 0 122C0 27 157 17 153 133ZM54 104H101C98 75 58 75 54 104Z"/>
+</defs>
+<use href="#rc-r"/><path d="M104 51H158V193H104ZM104 0H158V41H104Z"/>
+<path d="M151 51H208L235 141L261 51H316L264 193H205Z"/>
+<use href="#rc-e" x="292"/><use href="#rc-r" x="439"/>
+<path d="M681 110H629C626 78 582 76 582 122S626 166 629 134H681C674 222 528 216 528 122C528 28 675 22 681 110Z"/>
+<use href="#rc-e" x="667"/>
+<path d="M809 51H861V71C885 33 953 40 953 100V193H899V113C899 82 863 84 863 117V193H809Z"/>
+</svg></h1><div class="address"><i data-i="pin"></i>서울특별시 중랑구 중랑천로 200</div></div>
 <div class="photos"><button class="view" data-photo="pine" aria-label="수경 정원 크게 보기"><img alt="수경 정원"><span>수경 정원</span></button><button class="view" data-photo="walk" aria-label="산책로 야경 크게 보기"><img alt="산책로 야경"><span>산책로 야경</span></button><button class="view" data-photo="night" aria-label="정원 야경 크게 보기"><img alt="정원 야경"><span>정원 야경</span></button></div></div>
 <section id="gallery"><div class="row"><h2>사진으로 만나는 리버센</h2><div id="categories" role="group" aria-label="갤러리 주제 선택"></div></div><div id="tiles"></div></section><section class="feature" id="seasons">
 <div class="row"><h2>이화교의 사계</h2><div id="months" role="group" aria-label="이화교 계절 선택"></div></div>
