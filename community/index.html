@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>리버센 SK VIEW 롯데캐슬 | 중화동 주민 커뮤니티</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rivercen — 공간 기록 · 리버센 SK VIEW 롯데캐슬 | 중화동 주민 커뮤니티</title>
 <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="./rivercen-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./rivercen-180.png">
@@ -222,10 +222,33 @@ margin-left:auto;padding:4px;
  #rest .walkMaps .btn{padding-inline:2px;font-size:clamp(11px,3.3vw,14px)}
 }
 </style>
-<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">리버센<small>RIVERCEN</small></span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav><a href="#about">단지 소개</a><a href="#gallery">사진 둘러보기</a><a href="#seasons">이화교의 사계</a><a href="#board">주민 게시판</a><a href="#rest">쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" data-i="menu" aria-label="메뉴 열기"></button></div></header>
-<div class="wrap" id="home"><div class="welcome"><div><div class="kicker">리버센 SK VIEW 롯데캐슬</div><h1>중랑천을 따라 걷다<br>우리 동네, <em>리버센</em></h1><p>서울 중화동, 중랑천 옆에 1,055세대가 함께 살고 있습니다. 처음 오셨다면 단지부터 둘러보세요. 이웃과 나누고 싶은 이야기는 주민 게시판에 남겨 주세요.</p><div class="actions"><a class="btn solid" href="#gallery"><i data-i="apt"></i>사진으로 둘러보기</a><a class="btn" href="#board"><i data-i="chat"></i>주민 게시판</a></div><div class="address"><i data-i="pin"></i>서울특별시 중랑구 중랑천로 200</div></div>
-<div class="photos"><button class="view" data-photo="pine" aria-label="수경 정원 크게 보기"><img alt="수경 정원"><span>수경 정원</span></button><button class="view" data-photo="sunset" aria-label="중랑천 노을 크게 보기"><img alt="중랑천 노을"><span>중랑천 노을</span></button><button class="view" data-photo="night" aria-label="정원 야경 크게 보기"><img alt="정원 야경"><span>정원 야경</span></button></div></div>
-<section id="gallery"><div class="row"><h2>사진으로 만나는 리버센</h2><div id="categories" role="group" aria-label="갤러리 주제 선택"></div></div><div id="tiles"></div></section><section class="feature" id="seasons">
+<link rel="stylesheet" href="/studio.css">
+<header id="home"><div class="studioBar">
+<a href="./" class="logo" title="최신 버전으로 새로고침">rivercen<span>리버센</span></a>
+<nav id="primary"><a href="#gallery">공간 기록</a><a href="#films">영상</a><a href="#model">공간 투어</a><a href="#about">단지 소개</a><a href="#rest">산책</a><a href="#life">생활 안내</a><a href="#board">주민 게시판</a></nav>
+<a class="visitLink" href="#visit">오시는 길 ↗</a><button id="menu" data-i="menu" aria-controls="primary" aria-expanded="false" aria-label="메뉴 열기"></button></div></header>
+<div class="wrap studio">
+<h1 aria-label="rivercen"><svg viewBox="0 0 953 196" aria-hidden="true" class="mast">
+<defs>
+<path id="rc-r" d="M0 51H52V80Q65 45 110 48V100Q54 92 54 145V193H0Z"/>
+<path id="rc-e" fill-rule="evenodd" d="M153 133H54C56 161 93 168 103 146H153C137 217 0 214 0 122C0 27 157 17 153 133ZM54 104H101C98 75 58 75 54 104Z"/>
+</defs>
+<use href="#rc-r"/><path d="M104 51H158V193H104ZM104 0H158V41H104Z"/>
+<path d="M151 51H208L235 141L261 51H316L264 193H205Z"/>
+<use href="#rc-e" x="292"/><use href="#rc-r" x="439"/>
+<path d="M681 110H629C626 78 582 76 582 122S626 166 629 134H681C674 222 528 216 528 122C528 28 675 22 681 110Z"/>
+<use href="#rc-e" x="667"/>
+<path d="M809 51H861V71C885 33 953 40 953 100V193H899V113C899 82 863 84 863 117V193H809Z"/>
+</svg></h1>
+<section id="gallery" aria-label="공간 기록">
+<div class="directory">
+<div class="identity"><h2>리버센 SK VIEW 롯데캐슬</h2><a href="#visit">중화동, 서울 <span>Jungnang-gu, Seoul</span></a></div>
+<div id="topics" aria-label="사진 주제" role="group"></div>
+<div class="modes" role="group" aria-label="보기 방식"><button aria-label="그리드 보기" aria-pressed="true" data-mode="grid"><svg viewBox="0 0 16 16"><path d="M0 0h7v7H0zM9 0h7v7H9zM0 9h7v7H0zM9 9h7v7H9z"/></svg></button><button aria-label="목록 보기" aria-pressed="false" data-mode="list"><svg viewBox="0 0 16 16"><path d="M0 1h16v2H0zM0 7h16v2H0zM0 13h16v2H0z"/></svg></button></div>
+</div>
+<div id="frames" aria-live="polite"></div>
+<button id="moreFrames" hidden>사진 더 보기 ＋</button>
+</section><section class="feature" id="seasons">
 <div class="row"><h2>이화교의 사계</h2><div id="months" role="group" aria-label="이화교 계절 선택"></div></div>
 <div id="riverShots" aria-live="polite"></div></section>
 <section class="feature" id="films"><h2>영상으로 걷는 리버센</h2><div id="reels"></div></section><details id="model" open><summary>리버센 3D 나들이 <small>단지 · 주변 지도</small></summary><section id="tour"><div class="row"><h2>리버센 3D 나들이</h2><button id="wide">크게 보기 ↗</button></div>
@@ -268,18 +291,18 @@ document.querySelector('header .logo').addEventListener('click',event=>{
  route()
 })()
 </script><div class="quick"><a href="#about"><i data-i="apt"></i>단지 소개</a><a href="#board"><i data-i="chat"></i>이웃 이야기</a><a href="#rest"><i data-i="leaf"></i>산책 쉼터</a><a href="#visit"><i data-i="map"></i>방문 안내</a></div></div>
-<main><section class="split tint" id="about"><div><div class="eyebrow">ABOUT RIVERCEN</div><h2>중화동, 중랑천과<br>나란히 자리한 집</h2><p>서울 중랑구 중화동에 자리한 리버센 SK VIEW 롯데캐슬은 SK에코플랜트와 롯데건설이 함께 지은 아파트입니다.</p><div class="facts"><div><b>1,055</b> 세대</div><div><b>8</b> 개 동</div><div>최고 <b>35</b> 층</div></div><div class="actions"><a class="btn solid" href="https://www.lottecastle.co.kr/APT/AT00391/13525/plane/view.do">타입별 평면도 ↗</a><button class="btn" data-units>동호수 배치도</button> <a class="btn" href="#naverTour">네이버 단지투어</a> <a class="btn" href="#zigbang">직방 3D 단지투어</a> <a class="btn" href="#vr59b">59B 세대 VR 둘러보기</a></div></div><div class="location"><button class="view" data-photo="map" aria-label="스카이뷰 확대 크게 보기"><img alt="스카이뷰 확대"><span>스카이뷰 확대</span></button><p>서쪽으로는 중랑천이 흐르고 동쪽으로는 7호선 중화역이 있습니다.</p><small>네이버 지도 · 위성사진</small></div></section>
-<section id="life"><div class="eyebrow">LIVING GUIDE</div><h2>생활안내</h2><details open><summary>이사 전, 동 위치와 집 구조 확인하기</summary><p>동 위치는 단지배치도에서, 전용면적 39~100㎡의 타입별 구조는 롯데캐슬 평면도에서 확인하세요. 이사 차량의 진입 동선과 승강기 예약은 관리사무소에 미리 문의해 주세요.</p><button class="btn" onclick="document.querySelector('#plan').click()">단지배치도 보기</button> <button class="btn" data-units>동호수 배치도</button> <a class="btn" href="#naverTour">네이버 단지투어</a> <a class="btn" href="#zigbang">직방 3D 단지투어</a> <a class="btn" href="#vr59b">59B 세대 VR 둘러보기</a></details><details><summary>공용시설 이용과 생활 공지는 어디에서 확인하나요?</summary><p>시설별 운영 시간과 이용료, 재활용품 배출 일정은 단지 내 게시판과 관리사무소의 최신 공지를 확인해 주세요. 주민 게시판은 이웃이 자유롭게 정보를 나누는 공간입니다.</p></details><details><summary>지하철로 오는 손님에게 길 안내하기</summary><p>가까운 지하철역은 7호선 중화역입니다. 방문 안내의 지도에서 출발지를 입력하고 도보 경로와 만날 출입구를 확인하세요.</p><a href="#visit" class="btn">방문 안내로 이동 ↓</a></details></section>
+<main><section class="split tint" id="about"><div><div class="eyebrow">03 / RESIDENCE</div><h2>중화동, 중랑천과<br>나란히 자리한 집</h2><p>서울 중랑구 중화동에 자리한 리버센 SK VIEW 롯데캐슬은 SK에코플랜트와 롯데건설이 함께 지은 아파트입니다.</p><div class="facts"><div><b>1,055</b> 세대</div><div><b>8</b> 개 동</div><div>최고 <b>35</b> 층</div></div><div class="actions"><a class="btn solid" href="https://www.lottecastle.co.kr/APT/AT00391/13525/plane/view.do">타입별 평면도 ↗</a><button class="btn" data-units>동호수 배치도</button> <a class="btn" href="#naverTour">네이버 단지투어</a> <a class="btn" href="#zigbang">직방 3D 단지투어</a> <a class="btn" href="#vr59b">59B 세대 VR 둘러보기</a></div></div><div class="location"><button class="view" data-photo="map" aria-label="스카이뷰 확대 크게 보기"><img alt="스카이뷰 확대"><span>스카이뷰 확대</span></button><p>서쪽으로는 중랑천이 흐르고 동쪽으로는 7호선 중화역이 있습니다.</p><small>네이버 지도 · 위성사진</small></div></section>
+<section id="life"><div class="eyebrow">04 / LIVING GUIDE</div><h2>생활안내</h2><details open><summary>이사 전, 동 위치와 집 구조 확인하기</summary><p>동 위치는 단지배치도에서, 전용면적 39~100㎡의 타입별 구조는 롯데캐슬 평면도에서 확인하세요. 이사 차량의 진입 동선과 승강기 예약은 관리사무소에 미리 문의해 주세요.</p><button class="btn" onclick="document.querySelector('#plan').click()">단지배치도 보기</button> <button class="btn" data-units>동호수 배치도</button> <a class="btn" href="#naverTour">네이버 단지투어</a> <a class="btn" href="#zigbang">직방 3D 단지투어</a> <a class="btn" href="#vr59b">59B 세대 VR 둘러보기</a></details><details><summary>공용시설 이용과 생활 공지는 어디에서 확인하나요?</summary><p>시설별 운영 시간과 이용료, 재활용품 배출 일정은 단지 내 게시판과 관리사무소의 최신 공지를 확인해 주세요. 주민 게시판은 이웃이 자유롭게 정보를 나누는 공간입니다.</p></details><details><summary>지하철로 오는 손님에게 길 안내하기</summary><p>가까운 지하철역은 7호선 중화역입니다. 방문 안내의 지도에서 출발지를 입력하고 도보 경로와 만날 출입구를 확인하세요.</p><a href="#visit" class="btn">방문 안내로 이동 ↓</a></details></section>
 <section id="board" class="tint"><div class="eyebrow">COMMUNITY</div><div class="row"><h2>주민 게시판</h2><button class="btn solid" id="write">＋ 글쓰기</button></div><div id="filters" class="actions"></div><div class="list"></div><p><small>사이트 이용자에게 공개되는 게시판입니다. 동·호수, 연락처, 출입 정보는 적지 마세요.</small></p></section>
-<section id="rest"><div class="eyebrow">RIVERSIDE BREAK</div>
+<section id="rest"><div class="eyebrow">05 / RIVERSIDE</div>
 <div class="row"><h2>중랑천 산책 쉼터</h2><div id="walk" role="group" aria-label="산책 시간 선택"></div></div>
 <p class="walkNote">시간을 골라 산책지를 찾아보세요. 표시된 시간은 추천 기준이며, 실제 이동 시간은 지도에서 확인하세요.</p>
 <div class="walkCard"><figure id="walkPhoto"><img src="/media/blue.webp" alt="이화교와 중랑천 둔치" style="object-position:50% 78%"></figure>
 <div class="walkInfo"><div aria-live="polite"><h3 id="walkTitle"></h3><p id="route"></p></div>
 <div class="actions walkMaps"><a class="btn solid" id="walkNaver" target="_blank" rel="noopener noreferrer">네이버 지도 ↗</a><a class="btn" id="walkKakao" target="_blank" rel="noopener noreferrer">카카오맵 ↗</a><a class="btn" id="walkGoogle" target="_blank" rel="noopener noreferrer">Google지도 ↗</a></div>
 <a id="walkMore" target="_blank" rel="noopener noreferrer">산책지 소개 읽기 ↗</a></div></div></section>
-<section id="visit"><div><div class="eyebrow">VISIT US</div><h2>오시는 길</h2><p><b>서울특별시 중랑구 중랑천로 200</b><br>중화동 462 · 우편번호 02016</p><p>방문 전 입주민과 만날 출입구를 정해 주세요. 차량으로 오실 때는 방문 차량 등록이 필요한지 미리 확인해 주세요.</p><div class="actions"><button class="btn" id="copy">주소 복사</button><a class="btn solid" href="https://map.naver.com/p/search/서울%20중랑구%20중랑천로%20200">네이버 지도 ↗</a><a class="btn" href="https://map.kakao.com/?q=서울%20중랑구%20중랑천로%20200">카카오맵 ↗</a><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%20%EC%A4%91%EB%9E%91%EA%B5%AC%20%EC%A4%91%EB%9E%91%EC%B2%9C%EB%A1%9C%20200" target="_blank" rel="noopener noreferrer">Google지도 ↗</a></div></div></section></main>
-<footer>리버센 SK VIEW 롯데캐슬 · 주민 커뮤니티<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://www.lottecastle.co.kr/APT/AT00391/main/index.do">롯데캐슬 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
+<section id="visit"><div><div class="eyebrow">06 / VISIT</div><h2>오시는 길</h2><p><b>서울특별시 중랑구 중랑천로 200</b><br>중화동 462 · 우편번호 02016</p><p>방문 전 입주민과 만날 출입구를 정해 주세요. 차량으로 오실 때는 방문 차량 등록이 필요한지 미리 확인해 주세요.</p><div class="actions"><button class="btn" id="copy">주소 복사</button><a class="btn solid" href="https://map.naver.com/p/search/서울%20중랑구%20중랑천로%20200">네이버 지도 ↗</a><a class="btn" href="https://map.kakao.com/?q=서울%20중랑구%20중랑천로%20200">카카오맵 ↗</a><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=%EC%84%9C%EC%9A%B8%20%EC%A4%91%EB%9E%91%EA%B5%AC%20%EC%A4%91%EB%9E%91%EC%B2%9C%EB%A1%9C%20200" target="_blank" rel="noopener noreferrer">Google지도 ↗</a></div></div></section></main>
+<footer><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span>리버센 SK VIEW 롯데캐슬 · 주민 커뮤니티<br>입주민과 방문객을 위한 비공식 안내 사이트입니다.<br><a href="https://www.skview.co.kr/html/info/?dp1=movein&dp2=ing&dp3=info&idx=242">SK VIEW 단지정보 ↗</a><a href="https://www.lottecastle.co.kr/APT/AT00391/main/index.do">롯데캐슬 단지정보 ↗</a><a href="https://namu.wiki/w/리버센%20SK%20VIEW%20롯데캐슬">나무위키 ↗</a><a href="#home">맨 위로 ↑</a>
 <strong class="signature">made by wanbyul</strong></footer>
 <dialog><button class="close" aria-label="닫기">×</button><article></article></dialog>
-<script src="/app.js?v=films-df053a1"></script></html>
+<script src="/app.js?v=studio1"></script></html>

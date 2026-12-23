@@ -2,8 +2,24 @@ const media={"rainyReturn":"/media/rainyReturn.jpg","rainyReturnMovie":"/media/r
 const $=s=>document.querySelector(s), icons={pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',apt:'M2 22h20M4 22V6l10-4v20m0-14h6v14M8 9h2m-2 4h2m-2 4h2m7-5h.1M17 16h.1',map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17',chat:'M16 13a8 7 0 1 0-11 2l-1 4 5-3m13 0a6 5 0 1 0-4 5l4 1-1-3M6 9h.1m3 0h.1m3 0h.1',leaf:'M5 19C-1 6 13 7 21 2c2 13-5 21-16 17Zm-3 3L16 9M9 16v-5m3 2h4',menu:'M2 6h20M2 12h20M2 18h20',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',play:'M8 5v14l11-7z',pause:'M8 5v14M16 5v14'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
-$('#menu').onclick=()=>$('nav').classList.toggle('open')
-$('nav').onclick=()=>$('nav').classList.remove('open')
+const menuButton=$('#menu'),navigation=$('#primary')
+function toggleIndex(open){
+ navigation.classList.toggle('open',open)
+ menuButton.setAttribute('aria-expanded',String(open))
+ menuButton.setAttribute('aria-label',open?'메뉴 닫기':'메뉴 열기')
+ menuButton.innerHTML=open?'×':icon('menu')
+}
+menuButton.onclick=()=>toggleIndex(!navigation.classList.contains('open'))
+navigation.onclick=()=>toggleIndex(false)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&navigation.classList.contains('open')){toggleIndex(false);menuButton.focus()}})
+document.addEventListener('click',e=>{if(!e.target.closest('.studioBar')&&navigation.classList.contains('open'))toggleIndex(false)})
+function markChapter(){
+ const id=location.hash||'#gallery'
+ navigation.querySelectorAll('a').forEach(a=>a.classList.toggle('active',a.hash===id))
+ if(id==='#model')$('#model').open=true
+}
+window.addEventListener('hashchange',markChapter)
+markChapter()
 document.querySelectorAll('a[href^="https"]').forEach(a=>{a.target='_blank';a.rel='noopener noreferrer'})
 const modal=$('dialog'),article=$('article')
 $('.close').onclick=()=>modal.close()
@@ -823,23 +839,45 @@ const subjects=[
 const entries=subjects.flatMap(([category,...pics])=>pics.map(([id,label])=>({id,label,category})))
 const urlFor=id=>media[id]
 let focusPic=0,album=entries
-const tiles=$('#tiles'), tabs=$('#categories')
+const tiles=$('#frames'), tabs=$('#topics')
+const featured=['sky','pine','azalea','mirror','courtyard','night','walk','canopy','twilight','above','chairs','panorama']
+const ordered=[...featured.map(id=>entries.find(p=>p.id===id)).filter(Boolean),...entries.filter(p=>!featured.includes(p.id))]
+const more=$('#moreFrames')
 function displayGroup(i){
-  const all=subjects[i][0]
-  album=entries.filter(x=>x.category===all)
-  Array.from(tabs.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
-  tiles.className='tiles n'+album.length
+  album=i===0 ? ordered : entries.filter(p=>p.category===subjects[i-1][0])
+  Array.from(tabs.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
   tiles.replaceChildren()
-  for(const pic of album){
-    const b=document.createElement('button')
-    b.className='view'
-    b.innerHTML='<img alt="" loading="lazy"><span>'+pic.label+'</span>'
-    b.firstChild.src=urlFor(pic.id)
-    b.onclick=()=>openImage(pic.id,album)
-    tiles.appendChild(b)
-  }
+  tiles.classList.toggle('pair',album.length===2)
+  more.hidden=album.length<=12
+  appendFrames(0)
 }
-subjects.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>displayGroup(i);tabs.append(b)})
+function appendFrames(start){
+ const group=album
+ for(const [offset,pic] of group.slice(start,start+12).entries()){
+   const b=document.createElement('button'),photo=new Image()
+   b.className='frame'
+   photo.alt=pic.label
+   if(start+offset>2)photo.loading='lazy'
+   photo.src=urlFor(pic.id)
+   b.innerHTML='<span class="shot"><span class="expand" aria-hidden="true">↗</span></span><span class="caption"><b>'+pic.label+'</b><small>'+pic.category+'</small></span>'
+   b.firstChild.prepend(photo)
+   b.onclick=()=>openImage(pic.id,group)
+   tiles.append(b)
+ }
+ more.hidden=tiles.children.length>=group.length
+ if(!more.hidden)more.textContent='사진 더 보기  ('+tiles.children.length+' / '+group.length+')  ＋'
+}
+more.onclick=()=>{const start=tiles.children.length;appendFrames(start);tiles.children[start]?.focus({preventScroll:true})}
+;['전체',...subjects.map(s=>s[0])].forEach((name,i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>displayGroup(i)
+ tabs.append(b)
+})
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ tiles.classList.toggle('asList',b.dataset.mode==='list')
+ document.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)))
+})
 let showing=[]
 function openImage(id,group=entries){
   showing=group;focusPic=group.findIndex(p=>p.id===id)
