@@ -74,7 +74,7 @@ function dismissViewer(){
  article.querySelector('video')?.pause()
  animateMedia(true)
 }
-$('.close').onclick=dismissViewer
+modal.querySelector('button.close').addEventListener('click',dismissViewer)
 modal.addEventListener('cancel',e=>{e.preventDefault();dismissViewer()})
 modal.addEventListener('close',()=>{
  flightAnimation?.cancel()
