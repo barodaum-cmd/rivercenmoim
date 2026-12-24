@@ -87,7 +87,7 @@ function show(html,trigger){
 }
 
 $('#copy').onclick=async function(){let a='서울특별시 중랑구 중랑천로 200';try{await navigator.clipboard.writeText(a);this.textContent='복사 완료';setTimeout(()=>this.textContent='주소 복사',1800)}catch{prompt('주소를 복사하세요',a)}}
-function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children)x.classList.toggle('selected',x===b);fn(i)};if(!i)b.click()})}
+function buttons(id,labels,fn){labels.forEach((label,i)=>{let b=document.createElement('button');b.className='btn';b.textContent=label;$(id).append(b);b.onclick=()=>{for(let x of $(id).children){x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))}fn(i)};if(!i)b.click()})}
 const walkSpots=[
  {title:'중랑체육공원',query:'중화체육공원',text:'이화교 아래 중랑천 둔치를 따라 가볍게 걸어보세요. 지도에는 중화체육공원으로 표시됩니다.',photo:media.blue,position:'50% 78%',credit:'이화교와 중랑천 둔치'},
  {title:'봉화산둘레길',query:'중랑구 봉수대공원',text:'봉수대공원에서 봉화산 마실 둘레길로 들어서세요. 소나무와 참나무 사이를 걷다가 여유에 맞춰 돌아오세요.',photo:"/media/bonghwa.png",backup:'https://gil.seoul.go.kr/common/file/download.do?enc=IfX%2BW1NwCfGHrvRWaavNilpYJaNXOHws6obZQWqpXYw%3D',credit:'서울둘레길 · 봉화산 마실 둘레길',source:'https://gil.seoul.go.kr/trail/view.do?sc_trailSeCd=SE001&sc_trailSn=121'},
@@ -693,7 +693,8 @@ function paint(){
  if(regional){
   const compact=w<600,occupied=[]
   const bounds=cv.getBoundingClientRect()
-  for(const el of viewer.querySelectorAll('.tools,.zooms,#places,#exit:not([hidden])')){
+  for(const el of viewer.querySelectorAll('.tools,.zooms,#places,#interact,#gardenStops,#exit:not([hidden])')){
+   if(!el.offsetWidth)continue
    const b=el.getBoundingClientRect()
    occupied.push([b.left-bounds.left-3,b.top-bounds.top-3,b.right-bounds.left+3,b.bottom-bounds.top+3])
   }
@@ -747,7 +748,7 @@ function syncSpin(){
 }
 function setSpin(enabled){
  auto=enabled
- $('#orbit').textContent=auto?'Ⅱ 회전 정지':'▷ 자동 회전'
+ $('#orbit').innerHTML=auto?'<svg class="uiIcon pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>회전 정지':'<svg class="uiIcon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>자동 회전'
  syncSpin()
 }
 function stopSpin(){setSpin(false)}
@@ -775,10 +776,10 @@ function setZoom(next,fromTouch=false){
  }
  zoom=Math.min(10,next)
  if(zoom<.86&&view!==0){view=0;$('#gardenStops').hidden=true;syncSpin();tx=-20;ty=1;tz=38}
- if(view===0)Array.from($('#places').children).forEach((el,k)=>el.classList.toggle('selected',k===(zoom<.86?4:0)))
+ if(view===0)Array.from($('#places').children).forEach((el,k)=>{const chosen=k===(zoom<.86?4:0);el.classList.toggle('selected',chosen);el.setAttribute('aria-pressed',String(chosen))})
  paint()}
 $('#plus').onclick=()=>scale(1.22);$('#minus').onclick=()=>scale(.82);$('#turn').onclick=()=>{angle+=Math.PI/4;paint()}
-cv.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.91:1.1)}
+cv.onwheel=e=>{e.preventDefault();if(!viewer.classList.contains('full'))enableTour(true);scale(e.deltaY>0?.91:1.1)}
 cv.oncontextmenu=e=>e.preventDefault()
 const tourTouches=new Map()
 function panBy(dx,dy){
@@ -803,8 +804,11 @@ function applyPair(){
  else setZoom(next,true)
 }
 const interact=$('#interact')
+viewer.addEventListener('focusout',e=>{if(e.relatedTarget&&!viewer.contains(e.relatedTarget))enableTour(false)})
 function enableTour(active){
+ if(active===viewer.classList.contains('controlling'))return
  viewer.classList.toggle('controlling',active)
+ requestAnimationFrame(()=>paint())
  interact.setAttribute('aria-pressed',String(active))
  interact.textContent=active?'조작 종료':'3D 조작 시작'
 }
@@ -826,6 +830,7 @@ cv.onpointerdown=e=>{
   return
  }
  if(tourTouches.size||drag||!e.isPrimary||(e.button!==0&&e.button!==2))return
+ if(!viewer.classList.contains('full'))enableTour(true)
  e.preventDefault()
  stopSpin()
  cv.setPointerCapture(e.pointerId)
@@ -867,7 +872,7 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  }
  if(drag?.id===e.pointerId){drag=null;cv.style.cursor=''}
 }
-cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();if(['ArrowUp','ArrowDown'].includes(e.key))scale(e.key==='ArrowUp'?1.1:.91);else{angle+=e.key==='ArrowLeft'?-.1:.1;paint()}}}
+cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){if(!viewer.classList.contains('full'))enableTour(true);e.preventDefault();if(['ArrowUp','ArrowDown'].includes(e.key))scale(e.key==='ArrowUp'?1.1:.91);else{angle+=e.key==='ArrowLeft'?-.1:.1;paint()}}}
 $('#wide').onclick=$('#exit').onclick=()=>{let full=viewer.classList.toggle('full');$('#exit').hidden=!full;enableTour(false);document.body.style.overflow=full?'hidden':'';paint()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('full'))$('#exit').click()})
 new ResizeObserver(paint).observe(cv)
@@ -914,7 +919,7 @@ subjects.forEach(([name],i)=>{const b=document.createElement('button');b.textCon
 let showing=[]
 function openImage(id,group=entries,trigger){
   showing=group;focusPic=group.findIndex(p=>p.id===id)
-  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진">‹</button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진">›</button></div></div>',trigger)
+  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진"><svg class="uiIcon left" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진"><svg class="uiIcon right" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>',trigger)
   $('#before').onclick=()=>step(-1);$('#after').onclick=()=>step(1)
   $('#before').hidden=$('#after').hidden=group.length<2
   $('#enlarged').onclick=()=>$('.photoSpace').classList.toggle('magnify')
@@ -970,7 +975,7 @@ for(const [id,label,hasSound] of [['flight','하늘에서 본 단지 · 18초'],
   animateMedia()
   v.play().catch(()=>{})
  })
- b.setAttribute('aria-label',label+' 영상 재생');$('#reels').append(b)
+ b.insertAdjacentHTML('beforeend','<i aria-hidden="true" class="filmPlay"><svg class="uiIcon play" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg></i>');b.setAttribute('aria-label',label+' 영상 재생');$('#reels').append(b)
 }
 modal.addEventListener('close',()=>{
  const v=article.querySelector('video')
@@ -979,7 +984,7 @@ modal.addEventListener('close',()=>{
 
 // Normalized to the 2074 x 4600 page. Crop each tower independently.
 function openPlans(start){
- show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기 ↗</a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
+ show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기<svg class="uiIcon out" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
  const frame=$('.mapWindow'),canvas=frame.firstChild,hint=$('#mapHint'),toggle=$('#mapZoom')
  const sheets=[new Image(),new Image()]
  const areas=[[0,0,2074,1430],[0,1630,490,1190],[551,1630,440,1190],[1080,1630,390,1190],[1550,1630,524,1190],[0,2950,655,1210],[677,2950,425,1210],[1120,2950,495,1210],[1638,2950,436,1210]]
