@@ -471,7 +471,8 @@ function paint(){
    if(B<370||b>960)continue
    for(const bank of [-1,1])for(const lane of [-3,-1,1,3]){
     const sign=Math.sign(lane),run=Math.abs(lane)===1
-    const spacing=run?49:38,offset=time*sign*(run?3.65:1.35)+bank*13+lane*8
+    const density=.4
+    const spacing=(run?49:38)/density,offset=time*sign*(run?3.65:1.35)+(bank*13+lane*8)/density
     for(let n=Math.ceil((start-offset)/spacing);n*spacing+offset<distance;n++){
      const t=(n*spacing+offset-start)/len
      const [x,y]=map(a+(A-a)*t+bank*bankOffset+lane/1.4,b+(B-b)*t)
