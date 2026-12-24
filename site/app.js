@@ -237,6 +237,7 @@ function paint(){
   }
  }
  const riverside=river.filter(([,y])=>y>397&&y<913).map(([x,y])=>map(x+56+1.6*Math.sin(y/19),y))
+ const bankOffset=48
  const shift=dx=>river.map(([x,y])=>[x+dx,y])
  {
   const road=(col,size,pts)=>line(col,size*1.4,...pts.map(v=>map(...v)))
@@ -256,7 +257,7 @@ function paint(){
    }
   }
   road('#c3dca8',106,river)
-  for(const dx of [-48,48]){
+  for(const dx of [-bankOffset,bankOffset]){
    road('#fff4da',12,shift(dx));road('#e8b47b',7,shift(dx))
    road('#fbf3d6',3,shift(dx*.76))
   }
@@ -391,21 +392,34 @@ function paint(){
   while(i<distances.length-1&&p>distances[i])p-=distances[i++]
   const [a,b]=route[i],[A,B]=route[i+1],t=p/distances[i]
   const x=a+(A-a)*t,y=b+(B-b)*t,dir=Math.atan2(B-b,A-a)+angle
-  const dx=Math.cos(dir),dy=Math.sin(dir),step=Math.sin(time*speed*4+phase)
+  drawResident(x,y,dir,time*speed*4+phase,coat,hair,hat)
+ }
+ function drawResident(x,y,dir,cycle,coat,hair,hat,running=false,size=1){
+  const dx=Math.cos(dir),dy=Math.sin(dir),step=Math.sin(cycle)
   obj(x,y,()=>{
    const [px,py]=point(x,y)
-   g.save();g.translate(px,py);g.scale(u,u);g.lineCap='round'
+   g.save();g.translate(px,py);g.scale(u*size,u*size);g.lineCap='round'
    function dot(X,Y,r,color,q=1){g.beginPath();g.ellipse(X,Y,r,r*q,0,0,7);g.fillStyle=color;g.fill()}
    function limb(X,Y,U,V,r,col){g.strokeStyle=col;g.lineWidth=r;g.beginPath();g.moveTo(X,Y);g.lineTo(U,V);g.stroke()}
    dot(.12,0,.82,'#18274966',.45)
-   const bounce=Math.abs(step)*.09
+   const bounce=Math.abs(step)*(running?.19:.09)
    for(const side of [-1,1]){
+    if(running){
+     const swing=side*step,lift=Math.max(0,-side*Math.cos(cycle)),hip=side*.15
+     const knee=hip+dx*(.16+.36*swing),kneeY=-.53-.17*lift-bounce
+     const foot=hip+dx*(.56*swing-.27*lift),z=-.13-.42*lift+dy*swing*.29-bounce
+     limb(hip,-.84-bounce,knee,kneeY,.27,"#293451");limb(knee,kneeY,foot,z,.21,"#354465")
+     dot(foot,z,.22,"#fffce9",.57)
+     const elbow=side*.41-dx*swing*.36,hand=elbow+dx*.35,hy=-1.24-.29*swing-bounce
+     limb(side*.24,-1.32-bounce,elbow,-.92-bounce,.25,coat);limb(elbow,-.92-bounce,hand,hy,.18,"#ffbd8d");dot(hand,hy,.13,"#ffcea5")
+     continue
+    }
     const foot=side*(.22+dx*.29*step),z=side*step*dy*.22-.16-bounce
     limb(side*.18,-.82,foot,z,.26,'#344059');dot(foot,z,.19,'#fff5dc',.65)
     const hand=side*(.49-dx*.15*step)
     limb(side*.24,-1.3,hand,-.86-side*step*.22,.26,coat);dot(hand,-.86-side*step*.22,.15,'#ffcb9b')
    }
-   g.translate(0,-bounce)
+   g.translate(running?dx*.14:0,-bounce)
    dot(0,-1.12,.46,coat,1.25);dot(-.14,-1.21,.065,'#fff4c5')
    dot(0,-2,.76,hair,1.02)
    if(dy>-.53){
@@ -423,6 +437,34 @@ function paint(){
    g.restore()
   })
  }
+ // Follow the same polyline as the ochre paths. Four lanes separate passing traffic.
+ function riverWalk(){
+  const coats=['#ff614d','#2088cc','#ffbd22','#0ea78d','#9b62db','#ec467b']
+  const size=Math.min(1.85,Math.max(1.1,6.5/u))
+  let distance=0
+  for(let i=1;i<river.length;i++){
+   const [a,b]=river[i-1],[A,B]=river[i]
+   const len=1.4*Math.hypot(A-a,B-b)
+   const start=distance
+   distance+=len
+   if(B<370||b>960)continue
+   for(const bank of [-1,1])for(const lane of [-3,-1,1,3]){
+    const sign=Math.sign(lane),run=Math.abs(lane)===1
+    const spacing=run?49:38,offset=time*sign*(run?3.65:1.35)+bank*13+lane*8
+    for(let n=Math.ceil((start-offset)/spacing);n*spacing+offset<distance;n++){
+     const t=(n*spacing+offset-start)/len
+     const [x,y]=map(a+(A-a)*t+bank*bankOffset+lane/1.4,b+(B-b)*t)
+     if(Math.abs(y-68)<8||fields.some(([X,Y])=>Math.abs(x-X)<14&&Math.abs(y-Y)<34))continue
+     const [px,py]=point(x,y)
+     if(px< -3*u||px>w+3*u||py< -2*u||py>h+7*u)continue
+     const k=Math.abs(n*5+bank+lane*3)
+     const dir=Math.atan2(B-b,A-a)+angle+(sign<0?Math.PI:0)
+     drawResident(x,y,dir,time*(run?9.6:5.5)+k,coats[k%6],k%3?'#392b37':'#804127',run||k%4===0,run,size)
+    }
+   }
+  }
+ }
+ if(!regional&&!garden)riverWalk()
  function walkers(){
   resident(track,4,2.1,'#f45b58','#44273b',true)
   resident(track,33,1.68,'#58c4e3','#332e45',false)
@@ -744,7 +786,7 @@ function paint(){
 let frame=0,spinRequest=0,inView=false
 function syncSpin(){
  cancelAnimationFrame(spinRequest)
- if((auto||view===1)&&inView)spinRequest=requestAnimationFrame(spin)
+ if((auto||view===1||view===2||view===3)&&inView)spinRequest=requestAnimationFrame(spin)
 }
 function setSpin(enabled){
  auto=enabled
@@ -753,7 +795,7 @@ function setSpin(enabled){
 }
 function stopSpin(){setSpin(false)}
 function spin(t){
- if((!auto&&view!==1)||!inView)return
+ if((!auto&&view===0)||!inView)return
  if(t-frame>40){if(auto)angle+=.008;paint();frame=t}
  spinRequest=requestAnimationFrame(spin)
 }
