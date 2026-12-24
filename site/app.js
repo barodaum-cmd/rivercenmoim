@@ -224,7 +224,6 @@ function paint(){
  const map=(x,y,z=0)=>[(x-884)*1.4,(y-654)*1.4,z]
  const pins=[]
  // Shared terrain for all camera positions.
- const fields=[[750,484],[699,521],[766,561],[712,588]].map(v=>map(...v))
  const bends=[[685,-1500],[692,0],[699,300],[733,530],[746,640],[741,700],[710,778],[625,893],[596,972],[601,1050],[656,1300],[800,2200]]
  const river=[bends[0]]
  for(let i=1;i<bends.length;i++){
@@ -236,6 +235,21 @@ function paint(){
    river.push([x+(X-x)*t*t*(3-2*t)+(Y-y)*t*(1-t)*((1-t)*m-t*n),y+(Y-y)*t])
   }
  }
+ // Fit each pitch between the water edge (19.5) and the inner footpath (34.98).
+ function riverX(y){
+  const i=river.findIndex(p=>p[1]>=y)
+  const [a,b]=river[i-1],[A,B]=river[i]
+  return a+(A-a)*(y-b)/(B-b)
+ }
+ const fields=[[1,484],[-1,521],[1,561],[-1,588]].map(([side,y])=>{
+  const x=riverX(y)+side*27.25
+  const slope=(riverX(y+16)-riverX(y-16))/32
+  const v=1/Math.hypot(1,slope),d=slope*v
+  const [X,Y]=map(x,y),halfW=8.6,halfL=22
+  const at=(a,b)=>[X+v*a+d*b,Y-d*a+v*b]
+  const contains=(px,py,pad)=>Math.abs((px-X)*v-(py-Y)*d)<halfW+pad&&Math.abs((px-X)*d+(py-Y)*v)<halfL+pad
+  return {x,y,at,contains,halfW,halfL}
+ })
  const riverside=river.filter(([,y])=>y>397&&y<913).map(([x,y])=>map(x+56+1.6*Math.sin(y/19),y))
  const bankOffset=48
  const shift=dx=>river.map(([x,y])=>[x+dx,y])
@@ -302,10 +316,17 @@ function paint(){
    const [X,Y]=map(x,y)
    oval(color,X,Y,0,14);oval('#fff',X,Y,0,8)
   }
-  // Sports pitches on opposite banks
-  for(const [X,Y] of fields){
-   rect('#f6ecd3',X-13,Y-33,26,66);rect('#569a70',X-11,Y-31,22,62)
-   line('#fff',1,[X-11,Y],[X+11,Y]);oval('#faf7e8',X,Y,0,5);oval('#569a70',X,Y,0,4)
+  // Keep the markings in the same local frame as the turf.
+  for(const {at,halfW,halfL} of fields){
+   const fieldRect=(color,w,l)=>poly(color,at(-w,-l),at(w,-l),at(w,l),at(-w,l))
+   fieldRect('#f6ecd3',halfW,halfL)
+   fieldRect('#569a70',halfW-1,halfL-1)
+   line('#faf7e8',.6,at(-halfW+1,0),at(halfW-1,0))
+   oval('#faf7e8',...at(0,0),0,3.3);oval('#569a70',...at(0,0),0,2.7)
+   for(const end of [-1,1]){
+    const edge=end*(halfL-1),inside=edge-end*4
+    line('#faf7e8',.55,at(-4,edge),at(-4,inside),at(4,inside),at(4,edge))
+   }
   }
   // Bonghwasan relief, with an irregular wooded ridge and nested slopes.
   const rings=[]
@@ -336,7 +357,7 @@ function paint(){
   g.restore()
   pins.push([884,654,96,'리버센','#6c2b18'],[1040,644,0,'⑦ 중화역','#676616'],[515,687,0,'① 신이문역','#214c88'],
    [1298,965,0,'경의중앙선 상봉역','#126e68'],[1326,1030,0,'⑦ 상봉역','#676616'],
-   [750,487,0,'중화체육공원','#376743'],[699,521,0,'이문수변공원','#376743'],
+   [fields[0].x,fields[0].y,0,'중화체육공원','#376743'],[fields[1].x,fields[1].y,0,'이문수변공원','#376743'],
    [745,703,22,'이화교','#49535b'],[1384,309,112,'봉화산','#376743'],[698,288,0,'중랑천','#13698d'])
   if(w>620)pins.push([972,195,0,'⑦ 먹골역','#676616'],[930,1057,0,'경의중앙선 중랑역','#126e68'])
  }
@@ -454,7 +475,7 @@ function paint(){
     for(let n=Math.ceil((start-offset)/spacing);n*spacing+offset<distance;n++){
      const t=(n*spacing+offset-start)/len
      const [x,y]=map(a+(A-a)*t+bank*bankOffset+lane/1.4,b+(B-b)*t)
-     if(Math.abs(y-68)<8||fields.some(([X,Y])=>Math.abs(x-X)<14&&Math.abs(y-Y)<34))continue
+     if(Math.abs(y-68)<8||fields.some(f=>f.contains(x,y,1)))continue
      const [px,py]=point(x,y)
      if(px< -3*u||px>w+3*u||py< -2*u||py>h+7*u)continue
      const k=Math.abs(n*5+bank+lane*3)
@@ -658,7 +679,7 @@ function paint(){
     dist-=len
    }
   }
-  const clear=(x,y)=>Math.abs(y-68)>14&&!fields.some(([a,b])=>Math.abs(x-a)<17&&Math.abs(y-b)<37)
+  const clear=(x,y)=>Math.abs(y-68)>14&&!fields.some(f=>f.contains(x,y,4))
   for(const side of [-1,1])for(const offset of [26,32,41]){
    const edge=shift(side*offset).filter(([,y])=>y>397&&y<913).map(v=>map(...v))
    belt(edge,offset===32?9:6,5,offset===41?2.9:2.2,clear)
