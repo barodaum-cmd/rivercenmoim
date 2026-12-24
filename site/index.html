@@ -344,7 +344,9 @@ footer a,#walkMore{display:inline-flex;min-height:44px;align-items:center}
 @media(max-width:960px){
  body{font-size:16px}
  header .top #menu,header .top .btn{width:44px;height:44px;min-width:44px;margin-right:0;padding:0;display:flex;align-items:center;justify-content:center}
- header .top .btn{margin-left:auto}
+ header .top .btn{margin-left:auto;flex:0 0 44px;gap:0;border-radius:50%;line-height:1}
+ header .top .btn .visitLabel{display:none}
+ header .top .btn svg{display:block;width:21px;height:21px;flex:none;stroke-width:1.8}
  header .top nav,header .top nav.open{inset:100% 0 auto auto;width:min(85%,345px);background:var(--paper);color:var(--ink);border-radius:0;padding:12px 24px 24px;gap:0;transform:translateX(0);clip-path:inset(0 0 0 100%);transition:clip-path .23s ease,opacity .2s,visibility 0s .23s;box-shadow:0 16px 28px var(--tone-2927241c)}
  header .top nav.open{clip-path:inset(0);transition:clip-path .25s ease,opacity .2s,visibility 0s}
  header .top nav a{min-height:56px;border-bottom:1px solid var(--line);border-radius:0;font-size:16px;padding:10px}
@@ -428,7 +430,7 @@ footer a,#walkMore{display:inline-flex;min-height:44px;align-items:center}
  header .top nav{order:3;position:static;visibility:visible;pointer-events:auto;opacity:1;clip-path:none;width:100%;max-width:none;box-shadow:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 0}
 }
 </style></noscript>
-<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen</span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav id="mainNavigation"><a href="#model">3D·VR 투어</a><a href="#about">단지 소개</a><a href="#gallery">갤러리</a><a href="#seasons">이화교의 사계</a><a href="#rest">산책 쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><i data-i="pin"></i>오시는 길</a><button id="menu" aria-controls="mainNavigation" aria-expanded="false" data-i="menu" aria-label="메뉴 열기"></button></div></header>
+<header><div class="wrap top"><a href="./" class="logo" title="최신 버전으로 새로고침" aria-label="리버센 SK VIEW 롯데캐슬 · 최신 버전으로 새로고침"><span class="rivercenName">rivercen</span><span class="brandPair"><span class="skMark"><img src="/media/sk-view.webp" alt="SK VIEW"></span><img class="castleMark" src="/media/lotte-castle.webp" alt="롯데캐슬" width="2048" height="248"></span></a><nav id="mainNavigation"><a href="#model">3D·VR 투어</a><a href="#about">단지 소개</a><a href="#gallery">갤러리</a><a href="#seasons">이화교의 사계</a><a href="#rest">산책 쉼터</a><a href="#life">생활 안내</a></nav><a class="btn solid" href="#visit" aria-label="오시는 길"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span class="visitLabel">오시는 길</span></a><button id="menu" aria-controls="mainNavigation" aria-expanded="false" data-i="menu" aria-label="메뉴 열기"></button></div></header>
 <div id="home" class="welcome">
 <div class="cover"><h1 aria-label="rivercen"><svg viewBox="0 0 953 196" aria-hidden="true" class="mast">
 <defs>
