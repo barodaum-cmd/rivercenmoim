@@ -919,7 +919,7 @@ subjects.forEach(([name],i)=>{const b=document.createElement('button');b.textCon
 let showing=[]
 function openImage(id,group=entries,trigger){
   showing=group;focusPic=group.findIndex(p=>p.id===id)
-  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진"><svg class="uiIcon left" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진"><svg class="uiIcon right" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>',trigger)
+  show('<div class="light"><div class="photoSpace"><img id="enlarged" alt=""></div><div class="row"><button id="before" aria-label="이전 사진"><svg class="uiIcon left" aria-hidden="true" viewBox="0 0 24 24"><path d="M17 3L8 12L17 21Z"/></svg></button><div aria-live="polite"><strong id="titlePic"></strong><br><small id="counter"></small></div><button id="after" aria-label="다음 사진"><svg class="uiIcon right" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3L16 12L7 21Z"/></svg></button></div></div>',trigger)
   $('#before').onclick=()=>step(-1);$('#after').onclick=()=>step(1)
   $('#before').hidden=$('#after').hidden=group.length<2
   $('#enlarged').onclick=()=>$('.photoSpace').classList.toggle('magnify')
@@ -984,7 +984,7 @@ modal.addEventListener('close',()=>{
 
 // Normalized to the 2074 x 4600 page. Crop each tower independently.
 function openPlans(start){
- show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기<svg class="uiIcon out" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
+ show('<div class="plans"><h2>단지·동호수 배치도</h2><div class="mapNav" role="group" aria-label="배치도 선택"></div><div class="row"><button class="btn" id="mapZoom">확대</button><a class="btn" target="_blank" rel="noopener" href="'+media.pdf+'">전체 PDF 열기<svg class="uiIcon out" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5H19V18Z"/></svg></a></div><div class="mapWindow"><canvas tabindex="0" role="img"></canvas></div><p id="mapHint" aria-live="polite">배치도를 불러오고 있습니다.</p></div>')
  const frame=$('.mapWindow'),canvas=frame.firstChild,hint=$('#mapHint'),toggle=$('#mapZoom')
  const sheets=[new Image(),new Image()]
  const areas=[[0,0,2074,1430],[0,1630,490,1190],[551,1630,440,1190],[1080,1630,390,1190],[1550,1630,524,1190],[0,2950,655,1210],[677,2950,425,1210],[1120,2950,495,1210],[1638,2950,436,1210]]
