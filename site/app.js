@@ -802,7 +802,18 @@ function applyPair(){
  if(next===zoom)paint()
  else setZoom(next,true)
 }
+const interact=$('#interact')
+function enableTour(active){
+ viewer.classList.toggle('controlling',active)
+ interact.setAttribute('aria-pressed',String(active))
+ interact.textContent=active?'조작 종료':'3D 조작 시작'
+}
+interact.onclick=()=>enableTour(!viewer.classList.contains('controlling'))
+cv.addEventListener('click',()=>{if(!viewer.classList.contains('full')&&matchMedia('(any-pointer: coarse)').matches)enableTour(true)})
+document.addEventListener('pointerdown',e=>{if(!viewer.contains(e.target))enableTour(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')enableTour(false)})
 cv.onpointerdown=e=>{
+ if(e.pointerType==='touch'&&!viewer.matches('.controlling,.full'))return
  if(e.pointerType==='touch'){
   if((drag&&!tourTouches.size)||tourTouches.size>=2)return
   e.preventDefault()
@@ -857,14 +868,17 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
  if(drag?.id===e.pointerId){drag=null;cv.style.cursor=''}
 }
 cv.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();if(['ArrowUp','ArrowDown'].includes(e.key))scale(e.key==='ArrowUp'?1.1:.91);else{angle+=e.key==='ArrowLeft'?-.1:.1;paint()}}}
-$('#wide').onclick=$('#exit').onclick=()=>{let full=viewer.classList.toggle('full');$('#exit').hidden=!full;document.body.style.overflow=full?'hidden':'';paint()}
+$('#wide').onclick=$('#exit').onclick=()=>{let full=viewer.classList.toggle('full');$('#exit').hidden=!full;enableTour(false);document.body.style.overflow=full?'hidden':'';paint()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('full'))$('#exit').click()})
 new ResizeObserver(paint).observe(cv)
 new IntersectionObserver(([entry])=>{
  inView=entry.isIntersecting
+ if(!inView)enableTour(false)
  syncSpin()
 }).observe(cv)
-setSpin(true)
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+setSpin(!motion.matches)
+motion.addEventListener('change',()=>setSpin(!motion.matches))
 syncDaylight()
 document.addEventListener('visibilitychange',syncDaylight)
 window.addEventListener('pageshow',syncDaylight)
@@ -1003,3 +1017,21 @@ function openPlans(start){
 }
 $('#plan').onclick=()=>openPlans(1)
 document.querySelectorAll('[data-units]').forEach(b=>b.onclick=()=>openPlans(0))
+
+;(()=>{
+ const rail=$('.welcome .photos'),pager=$('.photoPager'),slides=[...rail.children]
+ const position=()=>Math.max(0,Math.min(slides.length-1,Math.round(rail.scrollLeft/rail.clientWidth)||0))
+ function updatePhoto(){
+  const i=position(),label=slides[i].querySelector('img').alt+'   '+(i+1)+' / '+slides.length
+  if(pager.firstElementChild.textContent!==label)pager.firstElementChild.textContent=label
+ }
+ pager.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+  const next=(position()+(i?1:-1)+slides.length)%slides.length
+  rail.scrollTo({left:next*rail.clientWidth,behavior:motion.matches?'instant':'smooth'})
+ })
+ rail.addEventListener('scroll',updatePhoto,{passive:true})
+ new ResizeObserver(updatePhoto).observe(rail)
+ updatePhoto()
+ document.querySelectorAll('a[href="#model"]').forEach(link=>link.addEventListener('click',()=>{$('#model').open=true}))
+ if(location.hash==='#model')$('#model').open=true
+})()
