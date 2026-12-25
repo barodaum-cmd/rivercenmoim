@@ -426,7 +426,7 @@ function paint(){
    const bounce=Math.abs(step)*(running?.19:.09)
    for(const side of [-1,1]){
     if(running){
-     const swing=side*step,lift=Math.max(0,-side*Math.cos(cycle)),hip=side*.15
+     const swing=side*step,lift=Math.max(0,side*Math.cos(cycle)),hip=side*.15
      const knee=hip+dx*(.16+.36*swing),kneeY=-.53-.17*lift-bounce
      const foot=hip+dx*(.56*swing-.27*lift),z=-.13-.42*lift+dy*swing*.29-bounce
      limb(hip,-.84-bounce,knee,kneeY,.27,"#293451");limb(knee,kneeY,foot,z,.21,"#354465")
