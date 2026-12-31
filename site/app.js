@@ -244,7 +244,236 @@ let panX=0,panY=0,elevation=0
 const projection={unit:1,tilt:.71,base:0}
 function resetCamera(){panX=panY=elevation=0}
 let angle,zoom,tx,ty,tz,view,auto=false,drag=null
+// Cache one height field per tour. Offsets are local model metres from Bonghwasan.
+let relief
+const summit=112
+function mountainGPU(){
+ const layer=document.createElement('canvas')
+ const gl=layer.getContext('webgl2',{antialias:false,alpha:true,depth:true})
+ if(!gl||!gl.createShader)throw Error('No WebGL2')
+ const program=(vertex,fragment)=>{
+  const p=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const sh=gl.createShader(type)
+   gl.shaderSource(sh,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+src)
+   gl.compileShader(sh)
+   if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+   gl.attachShader(p,sh);gl.deleteShader(sh)
+  }
+  gl.linkProgram(p)
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+  return p
+ }
+ const bake=program(`
+ void main(){
+  vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(2.*uv-1.,0.,1.);
+ }`,`
+ out vec4 result;
+ float hill(vec2 p){
+  vec2 q=vec2((p.x+p.y*80./294.)/385.,p.y/411.6);
+  if(length(q)<.00001)return 112.;
+  float a=atan(q.y,q.x);
+  float r=length(q)/(1.+.08*cos(5.*a)+.06*sin(9.*a));
+  if(r>=1.)return 0.;
+  // Warp the interior only: hold the original summit and the river-facing toe.
+  vec2 bend=vec2(sin(q.y*6.+q.x*2.),sin(q.x*4.-q.y*3.));
+  vec2 spine=q+vec2(.104,.074)*bend*(1.-r);
+  float ridge=length(spine*vec2(.77,1.14));
+  float inner=mix(ridge,r,smoothstep(.22,.96,r));
+  return 112.*pow(max(0.,1.-pow(inner,1.36)),1.55);
+ }
+ void main(){
+  vec2 p=gl_FragCoord.xy-512.5;
+  float h=hill(p);
+  if(h<=0.){result=vec4(0.);return;}
+  vec2 grad=vec2(hill(p+vec2(2,0))-hill(p-vec2(2,0)),hill(p+vec2(0,2))-hill(p-vec2(0,2)))*.25;
+  float slope=length(grad);
+  vec2 flow=-grad/max(.0001,slope);
+  float mask=smoothstep(.07,.36,slope)*smoothstep(0.,14.,h)*smoothstep(0.,17.,112.-h);
+  float scale=80.,depth=10.,cut=0.;
+  // Directional Gabor noise. Blend neighbouring cells so channels follow the fall line.
+  for(int octave=0;octave<6;octave++){
+   vec2 uv=p/scale+float(octave)*7.71;
+   vec2 cell=floor(uv);
+   float wave=0.,weight=0.;
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 id=cell+vec2(x,y);
+    vec2 d=uv-id-.5;
+    float w=exp(-2.6*dot(d,d));
+    vec3 a=fract(id.xyx*vec3(.1031,.1030,.0973));
+    a+=dot(a,a.yzx+33.33);
+    float phase=fract((a.x+a.y)*a.z);
+    float crossSlope=dot(d,vec2(-flow.y,flow.x));
+    wave+=w*cos(6.283185*(crossSlope+phase+.08*sin(3.*dot(d,flow))));
+    weight+=w;
+   }
+   float v=clamp(.5+.65*wave/weight,0.,1.);
+   cut+=depth*(v*v-.23);
+   scale*=.5;depth*=.46;
+  }
+  float packedH=floor(clamp(h-cut*mask,0.,112.)*65535./112.+.5);
+  result=vec4(floor(packedH/256.),mod(packedH,256.),0.,255.)/255.;
+ }`)
+ const tex=gl.createTexture(),fb=gl.createFramebuffer()
+ gl.bindTexture(gl.TEXTURE_2D,tex)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,1025,1025)
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Terrain framebuffer')
+ gl.disable(gl.BLEND);gl.disable(gl.DITHER);gl.viewport(0,0,1025,1025);gl.useProgram(bake)
+ gl.drawArrays(gl.TRIANGLES,0,3)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteProgram(bake)
+ const lookup=`
+ uniform highp sampler2D terrain;
+ float heightAt(ivec2 p){
+  vec2 rg=texelFetch(terrain,clamp(p,ivec2(0),ivec2(1024)),0).rg;
+  return dot(rg,vec2(256.,1.))*(112./257.);
+ }`
+ const mesh=program(lookup+`
+ uniform vec4 camera;
+ uniform int cells;
+ out vec2 uv;
+ void main(){
+  ivec2 ij=ivec2(gl_VertexID%(cells+1),gl_VertexID/(cells+1))*(1024/cells);
+  uv=vec2(ij);
+  vec2 p=uv-512.;
+  float h=heightAt(ij);
+  float across=dot(p,vec2(camera.x,-camera.y));
+  float along=dot(p,camera.yx);
+  float up=sqrt(max(0.,1.-camera.z*camera.z));
+  gl_Position=vec4(vec2(across,h*up-along*camera.z)*camera.w,-(along*up+h*camera.z)/900.,1.);
+ }`,lookup+`
+ in vec2 uv;
+ out vec4 result;
+ uniform int stepSize;
+ void main(){
+  ivec2 p=ivec2(uv+.5);
+  float h=heightAt(p);
+  if(h<.02)discard;
+  ivec2 dx=ivec2(stepSize,0),dy=dx.yx;
+  vec3 n=normalize(vec3(heightAt(p-dx)-heightAt(p+dx),heightAt(p-dy)-heightAt(p+dy),2.*float(stepSize)));
+  float sun=max(0.,dot(n,normalize(vec3(-.68,.48,.76))));
+  float cavity=clamp((heightAt(p+dx*3)+heightAt(p-dx*3)+heightAt(p+dy*3)+heightAt(p-dy*3)-4.*h)/float(stepSize),0.,2.);
+  float grey=clamp(.54+.44*sun-.055*cavity,.42,.98);
+  float alpha=smoothstep(0.,1.4,h);
+  result=vec4(vec3(grey*alpha),alpha);
+ }`)
+ gl.useProgram(mesh);gl.enable(gl.DEPTH_TEST)
+ const grids=new Map()
+ return (ctx,x,y,u,d,c,s,tilt)=>{
+  if(gl.isContextLost())throw Error('Terrain context lost')
+  const size=Math.min(1536,Math.ceil(1120*u*d/64)*64),cells=size<=384?128:256
+  if(layer.width!==size||layer.height!==size){layer.width=size;layer.height=size}
+  if(!grids.has(cells)){
+   const idx=new Uint32Array(cells*cells*6)
+   for(let j=0,k=0;j<cells;j++)for(let i=0;i<cells;i++){
+    const a=j*(cells+1)+i,b=a+cells+1
+    idx[k++]=a;idx[k++]=a+1;idx[k++]=b;idx[k++]=b;idx[k++]=a+1;idx[k++]=b+1
+   }
+   const buffer=gl.createBuffer()
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW)
+   grids.set(cells,buffer)
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,grids.get(cells))
+  gl.viewport(0,0,size,size);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform4f(gl.getUniformLocation(mesh,'camera'),c,s,tilt,1/560)
+  gl.uniform1i(gl.getUniformLocation(mesh,'cells'),cells)
+  gl.uniform1i(gl.getUniformLocation(mesh,'stepSize'),size<384?3:size<768?2:1)
+  gl.drawElements(gl.TRIANGLES,cells*cells*6,gl.UNSIGNED_INT,0)
+  ctx.drawImage(layer,x-560*u,y-560*u,1120*u,1120*u)
+ }
+}
+// Low-resolution cached mesh for devices without WebGL2.
+function mountainCPU(){
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+ function hill(x,y){
+  const X=(x+y*80/294)/385,Y=y/411.6,a=Math.atan2(Y,X)
+  const r=Math.hypot(X,Y)/(1+.08*Math.cos(5*a)+.06*Math.sin(9*a))
+  if(r>=1)return 0
+  const ridge=Math.hypot(.77*(X+.104*Math.sin(Y*6+X*2)*(1-r)),1.14*(Y+.074*Math.sin(X*4-Y*3)*(1-r)))
+  return summit*Math.max(0,1-(ridge+(r-ridge)*smooth((r-.22)/.74))**1.36)**1.55
+ }
+ function height(x,y){
+  const h=hill(x,y)
+  if(!h)return 0
+  const a=(hill(x+2,y)-hill(x-2,y))/4,b=(hill(x,y+2)-hill(x,y-2))/4
+  const slope=Math.hypot(a,b)
+  if(slope<=.07)return h
+  let cut=0,depth=10
+  for(let scale=80;scale>=2.5;scale/=2){
+   const t=(a*y-b*x)/(slope*scale),f=(a*x+b*y)/(slope*scale)
+   const v=.5+.5*Math.cos(2*Math.PI*t+Math.sin(f)+.6*Math.cos(f*.4))
+   cut+=depth*(v*v-.23);depth*=.46
+  }
+  return Math.max(0,Math.min(summit,h-cut*smooth((slope-.07)/.29)*smooth(h/14)*smooth((summit-h)/17)))
+ }
+ const faces=[],grid=[]
+ for(let j=0;j<=64;j++)for(let i=0;i<=64;i++){
+  const x=i*16-512,y=j*16-512,k=grid.length
+  grid.push([x,y,height(x,y)])
+  if(!i||!j)continue
+  const quad=[grid[k-66],grid[k-65],grid[k],grid[k-1]]
+  if(!quad.some(p=>p[2]>.1))continue
+  const light=Math.round(138+110*Math.max(0,dot3(normal(quad[0],quad[1],quad[3]),sunDir)))
+  faces.push([quad,'rgb('+light+','+light+','+light+')'])
+ }
+ return (ctx,x,y,u,d,c,s,tilt)=>{
+  const up=Math.sqrt(1-tilt*tilt)
+  ctx.save();ctx.lineWidth=.65
+  for(const [quad,color] of faces){
+   ctx.beginPath()
+   for(const [a,b,z] of quad)ctx.lineTo(x+u*(a*c-b*s),y+u*((a*s+b*c)*tilt-z*up))
+   ctx.closePath();ctx.strokeStyle=ctx.fillStyle=color;ctx.fill();ctx.stroke()
+  }
+  ctx.restore()
+ }
+}
+function drawMountain(...args){
+ try{
+  if(!relief)relief=mountainGPU()
+  relief(...args)
+ }catch(error){
+  console.warn('Bonghwasan: using cached CPU relief',error)
+  relief=mountainCPU()
+  relief(...args)
+ }
+}
+// Neutral clay study. Retain the original materials for the colour version.
+function clayLight(hex,material='paving',N=vertical){
+ if(typeof hex!=='string'||!/^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(hex))return hex
+ const albedo=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16)
+ const tone=((albedo>>16)+((albedo>>8)&255)+(albedo&255))/765
+ const value=Math.round((133+103*Math.max(0,dot3(N,sunDir)))*(.72+.28*tone))
+ return 'rgb('+value+','+value+','+value+')'
+}
+function clayFacade(n,bays,N,end,curtain){
+ const grey=clayLight('#f4f4f4','wall',N),key=['study',n,bays,grey,end,curtain].join()
+ if(surfaces.has(key))return surfaces.get(key)
+ const tile=document.createElement('canvas'),p=tile.getContext('2d')
+ tile.width=bays*32;tile.height=n*24
+ p.fillStyle=grey;p.fillRect(0,0,tile.width,tile.height)
+ for(let i=0;i<n;i++){
+  const y=i*24
+  for(let j=0;j<bays;j++){
+   if(end&&!curtain&&j>0)continue
+   const x=j*32+(curtain?1:3),w=curtain?30:26
+   p.fillStyle='#11111142';p.fillRect(x,y+3,w,16)
+   p.fillStyle='#1111114a';p.fillRect(x,y+3,w,3);p.fillRect(x,y+5,2,14)
+   p.fillStyle='#ffffff73';p.fillRect(x+w/2,y+4,1.5,15)
+  }
+  p.fillStyle='#ffffff96';p.fillRect(0,y+19,tile.width,2)
+  p.fillStyle='#00000042';p.fillRect(0,y+21,tile.width,3)
+ }
+ if(surfaces.size>=100)surfaces.delete(surfaces.keys().next().value)
+ surfaces.set(key,tile)
+ return tile
+}
+
+const clayStudy=true
 function paint(){
+ const daylight=clayStudy||isSeoulDay(Date.now())
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio,2)
  if(!w||!h)return
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
@@ -260,7 +489,7 @@ function paint(){
  const u=view===1&&zoom>=.86?Math.min(w/109,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
  projection.unit=u;projection.tilt=tilt
  const cx=panX+(tx-(narrow?28:0))*(1-far)-49*far,cy=panY+ty*(1-far)-39*far,cz=tz*(1-far)
- const eye=[s*up,c*up,tilt],shade=lighting(eye)
+ const eye=[s*up,c*up,tilt],shade=clayStudy?clayLight:lighting(eye)
  function surface(col){
   if(typeof col!=='string'||col.startsWith('rgb'))return col
   if(['#6bb3c9','#88c9da','#328996','#225466','#50afba','#28758a','#111f2c','#d7fbff'].includes(col))return shade(col,'water')
@@ -389,36 +618,28 @@ function paint(){
     line('#faf7e8',.55,at(-4,edge),at(-4,inside),at(4,inside),at(4,edge))
    }
   }
-  // Bonghwasan relief, with an irregular wooded ridge and nested slopes.
-  const rings=[]
-  for(let k=0;k<=8;k++){
-   const ring=[],r=1-k/9
-   for(let j=0;j<32;j++){
-    const a=j*Math.PI/16,b=r*(1+.08*Math.cos(5*a)+.06*Math.sin(9*a))
-    ring.push(map(1384+275*b*Math.cos(a)-80*b*Math.sin(a),309+294*b*Math.sin(a),112*(1-r)+Math.sin(Math.PI*r)*(10*Math.sin(3*a+k*.93)+7*Math.cos(8*a-k*.8))))
-   }
-   rings.push(ring)
-  }
-  poly('#bed6a6',...rings[0])
-  const faces=[]
-  for(let k=1;k<rings.length;k++)for(let j=0;j<32;j++){
-   const n=(j+1)%32,A=rings[k-1][j],B=rings[k-1][n]
-   for(const tri of [[A,B,rings[k][n]],[A,rings[k][n],rings[k][j]]]){
-    const N=normal(...tri),rock=N[2]<.926
-    const base=rock?['#938c83','#beb8aa','#a6a399']:['#38634a','#528050','#719450']
-    faces.push([tri.reduce((v,p)=>v+dot3(p,eye),0),tri,shade(base[(k+j)%3],rock?'granite':'forest',N)])
-   }
-  }
-  faces.sort((a,b)=>a[0]-b[0]).forEach(([,v,col])=>{poly(col,...v);line(col,.85,...v,v[0])})
-  poly('#6b985f',...rings[8])
+  // Preserve the original map anchor and summit height.
+  const [mx,my]=point(...map(1384,309))
+  if(mx+510*u>=0&&mx-510*u<w&&my+510*u*tilt>=0&&my-(510*tilt+112*up)*u<h)
+   drawMountain(g,mx,my,u,d,c,s,tilt)
+
   // Small groups of residential buildings at neighbourhood scale.
   for(const [X,Y] of [[397,560],[282,820],[367,122],[863,410],[928,834],[1220,608],[1440,760],[1120,1158],[807,935],[223,710],[1065,316],[451,1080]]){
    for(let i=0;i<6;i++){
     const [x,y]=map(X+i%3*28,Y+Math.floor(i/3)*29)
     const H=21+random()*35
-    if(regional){
+    if(regional||Math.hypot(x-cx,y-cy)<Math.hypot(w,h)/(u*tilt)+70){
      shadow(x,y,28,13,-.15,H)
-     obj(x,y,()=>box(x,y,0,28,13,H,-.15,['#e5e7e4','#91b4cd','#799ab6'],Math.round(H/3),0,i%3?'wall':'glass'))
+     obj(x,y,()=>{
+      // The parapet and stair headhouse fit within the original height H.
+      const a=-.15,body=H-2.4,roofs=['#fafafa','#d8d8d8','#c2c2c2']
+      const local=(l,b,z)=>[x+l*Math.cos(a)-b*Math.sin(a),y+l*Math.sin(a)+b*Math.cos(a),z]
+      box(x,y,0,28,13,body,a,roofs,Math.round(H/3),0,i%3?'wall':'glass')
+      box(x,y,body,28,13,.55,a,roofs)
+      poly('#00000024',local(-13,-5.5,body+.56),local(13,-5.5,body+.56),local(13,5.5,body+.56),local(-13,5.5,body+.56))
+      box(...local(-7,0,body+.56),6.5,5,1.84,a,roofs)
+      box(...local(6,0,body+.56),7,4,.65,a,solar)
+     })
     }
    }
   }
@@ -797,10 +1018,10 @@ function paint(){
    const N=end?[C*Math.sign(X),S*Math.sign(X),0]:[-S*Math.sign(Y),C*Math.sign(Y),0]
    const [i,j]=point(...V),[k,l]=point(...T)
    if(Math.abs(i-k)<.01||Math.max(i,k)<0||Math.min(i,k)>w||Math.min(j,l)>h||Math.max(j,l)+H*up*u<0)return
-   if(!n||H*u<10||Math.abs(i-k)<2){
+   if(!n||H*u<4||Math.abs(i-k)<2){
     poly(shade(colors[end?2:1],material,N),v,t,T,V);return
    }
-   const tex=facade(n,end?3:Math.max(3,Math.round(L/3)),N,end,curtain,shade,eye)
+   const tex=(clayStudy?clayFacade:facade)(n,end?3:Math.max(3,Math.round(L/3)),N,end,curtain,shade,eye)
    g.save()
    if(i<k)g.transform((k-i)/tex.width,(l-j)/tex.width,0,H*up*u/tex.height,i,j)
    else g.transform((i-k)/tex.width,(j-l)/tex.width,0,H*up*u/tex.height,k,l)
@@ -850,7 +1071,7 @@ function paint(){
   }
   if(view===0)labels.push([x,y,H+5,id+'동'])
  }
- if(!regional||!daylight){
+ if(!clayStudy&&(!regional||!daylight)){
   const wash=g.createLinearGradient(0,0,0,h)
   if(daylight){
    wash.addColorStop(0,'#fff5c527');wash.addColorStop(1,'#c4faff0a')
@@ -1053,7 +1274,11 @@ new IntersectionObserver(([entry])=>{
  syncSpin()
 }).observe(cv)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-setSpin(!motion.matches)
+if(new URLSearchParams(location.search).get('view')==='bonghwa'){
+ $('#places button:last-child').click()
+ panX=749;panY=-444;tx=0;ty=0;tz=38;angle=-.38;elevation=-.22
+ setZoom(.49)
+}else setSpin(!motion.matches)
 motion.addEventListener('change',()=>setSpin(!motion.matches))
 syncDaylight()
 document.addEventListener('visibilitychange',syncDaylight)
