@@ -160,34 +160,86 @@ function syncDaylight(){
  lightTimer=setTimeout(syncDaylight,60000-now%60000)
 }
 
-function facade(n,bays,shade,end){
- const key=[n,bays,shade,end].join()
+// CPU Cook–Torrance BRDF. World axes east, south, up. Linear RGB in, sRGB out.
+const materials={
+ wall:[0,.85],glass:[.7,.15],forest:[0,.94],granite:[.04,.72],paving:[0,.88],
+ water:[0,.075],paint:[.18,.43],steel:[.76,.32],wood:[0,.69],cloth:[0,.96],
+ solar:[.52,.21],car:[.46,.25],rubber:[0,.82],skin:[0,.58]
+}
+const vertical=[0,0,1],sunDir=unit([-.46,.34,1])
+function unit(v){const m=Math.hypot(...v)||1;return v.map(x=>x/m)}
+function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function normal(a,b,c){
+ const [x,y,z]=b.map((v,i)=>v-a[i]),[i,j,k]=c.map((v,i)=>v-a[i])
+ return unit([y*k-z*j,z*i-x*k,x*j-y*i])
+}
+function lighting(V){
+ const H=unit(V.map((v,i)=>v+sunDir[i])),f=(1-dot3(V,H))**5
+ const cache=new Map()
+ function shade(hex,material='paving',N=vertical){
+  if(typeof hex!=='string'||!/^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(hex))return hex
+  const key=N===vertical?hex+material:null
+  if(key&&cache.has(key))return cache.get(key)
+  const [metalness,roughness]=materials[material]||material
+  const nv=Math.max(.001,dot3(N,V)),nl=Math.max(0,dot3(N,sunDir)),nh=Math.max(0,dot3(N,H))
+  const a2=roughness**4,k=(roughness+1)**2/8
+  const D=a2/(Math.PI*(nh*nh*(a2-1)+1)**2)
+  const spec=D/(4*(nv*(1-k)+k)*(nl*(1-k)+k))
+  const rgb=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16)
+  const sky=daylight?[.48,.71,1]:[.12,.2,.44]
+  const color=[0,1,2].map(i=>{
+   const base=(((rgb>>(16-i*8))&255)/255)**2.2
+   const F0=.04*(1-metalness)+base*metalness,F=F0+(1-F0)*f
+   const direct=(daylight?3.45:.52)*nl*(1-.055*i)*((1-F)*(1-metalness)*base/Math.PI+F*spec)
+   const indirect=base*(1-metalness)*(daylight?.24:.13)*(1+.14*i)
+   const reflection=sky[i]*(F0+(1-F0)*(1-nv)**5)*(1-.8*roughness)
+   const v=direct+indirect+reflection
+   return Math.round(255*Math.pow(v<.72?v:.72+.28*(1-Math.exp(-3.57*(v-.72))),1/2.2))
+  })
+  const out='rgb('+color.join(',')+')'
+  if(key)cache.set(key,out)
+  return out
+ }
+ return shade
+}
+// Cache by quantized lighting, with a bounded working set during continuous orbit.
+function facade(n,bays,N,end,curtain,shade,V){
+ const wall=shade('#e6e7e3','wall',N)
+ const reflection=2*dot3(N,V)*N[0]-V[0]
+ const band=Math.round(5*reflection),glint=Math.round(5*dot3(N,V))
+ const key=[n,bays,wall,end,curtain,band,glint,Math.round(dot3(N,sunDir)*12)].join()
  if(surfaces.has(key))return surfaces.get(key)
  const tile=document.createElement('canvas'),p=tile.getContext('2d')
  tile.width=bays*32;tile.height=n*24
- p.fillStyle=daylight?'#e1e8e8':'#b1bed6';p.fillRect(0,0,tile.width,tile.height)
- for(let j=0;j<bays;j++){
-  const x=j*32,dark=!end&&(j===1||j===2)
-  p.fillStyle=dark?'#56616e':end?'#e1e4e5':'#bec8cd'
-  p.fillRect(x+3,5,26,n*24)
-  for(let i=0;i<n;i++){
-   const y=i*24
-   p.fillStyle=i>=n-3?'#606975':dark?'#465362':daylight?(end?'#d0dddf':'#dee6e7'):end?'#98a9c7':'#94a9c5'
-   p.fillRect(x,y+4,32,22)
-   if(end&&j!==1)continue
-   const a=end?11:4,b=end?10:24
-   p.fillStyle=daylight?['#84b7cc','#6391ac','#a2d2e1','#507892'][(i*13+j*3+i*j)%4]:(j*31+i*17+i*j*3)%11<3?'#ffdb98':['#526474','#344451','#657886','#405264'][(i*13+j*3+i*j)%4]
-   p.fillRect(x+a,y+7,b,14)
-   p.fillStyle='#192e40';p.fillRect(x+a,y+7,b,2)
-   p.fillStyle='#ffffff99';p.fillRect(x+16,y+8,1,13)
-   if(!end){p.fillRect(x+4,y+17,24,1);p.fillRect(x+4,y+20,24,1)}
+ p.fillStyle=wall;p.fillRect(0,0,tile.width,tile.height)
+ const frame=shade('#465468','steel',N),rail=shade('#cbd3da','steel',N)
+ const glass=Array.from({length:6},(_,i)=>shade('#86bce3',[.7,.1+i*.02],N))
+ for(let j=0;j<bays;j++)for(let i=0;i<n;i++){
+  const x=j*32,y=i*24
+  if(end&&!curtain&&j!==0)continue
+  const a=x+(curtain?0:end?8:3),b=curtain?32:end?14:26,h=curtain?24:18
+  const hash=(i*73+j*31+i*j*7+n*13)%101
+  p.fillStyle=frame;p.fillRect(a,y+1,b,h)
+  for(let pane=0;pane<2;pane++){
+   const l=a+1+pane*b/2,seed=(hash+pane*47)%101
+   p.fillStyle=!daylight&&seed<26?'#ffdb98':glass[seed%6]
+   p.fillRect(l,y+2,b/2-1,h-2)
+   // Filtered sky gradient and cloud streaks across the reflected horizon.
+   const cloud=Math.max(0,Math.sin(j*.71+i*.45+band*.52))
+   p.fillStyle='rgba(255,255,255,'+((.05+.24*(1-i/n)+cloud*.16+seed*.001)*(daylight?1:.19))+')'
+   p.fillRect(l,y+2,b/2-1,h-3)
+   p.fillStyle='rgba(13,35,56,'+(.09+seed*.0012)+')'
+   p.fillRect(l,y+h*.62,b/2-1,h*.38)
   }
-  p.fillStyle=dark?'#83909a':'#fcfcfa';p.fillRect(x,0,3,n*24)
+  if(!curtain&&!end){
+   p.fillStyle=rail;p.fillRect(x+2,y+14,28,1);p.fillRect(x+1,y+19,30,2)
+   p.fillStyle='#16243666';p.fillRect(x+1,y+21,30,2)
+  }
  }
- p.fillStyle='#f9f9f6';p.fillRect(0,0,tile.width,6)
- p.fillStyle='rgba(30,47,72,'+shade+')';p.fillRect(0,0,tile.width,tile.height)
+ if(surfaces.size>=100)surfaces.delete(surfaces.keys().next().value)
  surfaces.set(key,tile);return tile
 }
+
 let panX=0,panY=0,elevation=0
 const projection={unit:1,tilt:.71,base:0}
 function resetCamera(){panX=panY=elevation=0}
@@ -208,12 +260,21 @@ function paint(){
  const u=view===1&&zoom>=.86?Math.min(w/109,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
  projection.unit=u;projection.tilt=tilt
  const cx=panX+(tx-(narrow?28:0))*(1-far)-49*far,cy=panY+ty*(1-far)-39*far,cz=tz*(1-far)
+ const eye=[s*up,c*up,tilt],shade=lighting(eye)
+ function surface(col){
+  if(typeof col!=='string'||col.startsWith('rgb'))return col
+  if(['#6bb3c9','#88c9da','#328996','#225466','#50afba','#28758a','#111f2c','#d7fbff'].includes(col))return shade(col,'water')
+  if(['#665541','#96564a','#673e38'].includes(col))return shade(col,'wood')
+  if(['#f0f5f6','#303451','#98a5ae'].includes(col))return shade(col,'steel')
+  if(col==='#232c41')return shade(col,'rubber')
+  return shade(col,col[3]>col[1]&&col[3]>col[5]?'forest':'paving')
+ }
  function point(x,y,z=0){return [w/2+((x-cx)*c-(y-cy)*s)*u,h/2+(((x-cx)*s+(y-cy)*c)*tilt-(z-cz)*up)*u]}
  function path(a){g.beginPath();for(const v of a)g.lineTo(...point(...v))}
- function poly(col,...a){path(a);g.fillStyle=col;g.fill()}
+ function poly(col,...a){path(a);g.fillStyle=surface(col);g.fill()}
  function rect(col,x,y,l,b){poly(col,[x,y],[x+l,y],[x+l,y+b],[x,y+b])}
- function line(col,width,...a){path(a);g.lineWidth=Math.max(.45,width*u);g.strokeStyle=col;g.stroke()}
- function oval(col,x,y,z,r,q=tilt){g.fillStyle=col;g.beginPath();g.ellipse(...point(x,y,z),r*u,r*u*q,0,0,7);g.fill()}
+ function line(col,width,...a){path(a);g.lineWidth=Math.max(.45,width*u);g.strokeStyle=surface(col);g.stroke()}
+ function oval(col,x,y,z,r,q=tilt){g.fillStyle=surface(col);g.beginPath();g.ellipse(...point(x,y,z),r*u,r*u*q,0,0,7);g.fill()}
  const queue=[],labels=[]
  function obj(x,y,f){queue.push([x*s+y*c,f])}
  let seed=374
@@ -334,7 +395,7 @@ function paint(){
    const ring=[],r=1-k/9
    for(let j=0;j<32;j++){
     const a=j*Math.PI/16,b=r*(1+.08*Math.cos(5*a)+.06*Math.sin(9*a))
-    ring.push(map(1384+275*b*Math.cos(a)-80*b*Math.sin(a),309+294*b*Math.sin(a),112*(1-r)))
+    ring.push(map(1384+275*b*Math.cos(a)-80*b*Math.sin(a),309+294*b*Math.sin(a),112*(1-r)+Math.sin(Math.PI*r)*(10*Math.sin(3*a+k*.93)+7*Math.cos(8*a-k*.8))))
    }
    rings.push(ring)
   }
@@ -342,7 +403,11 @@ function paint(){
   const faces=[]
   for(let k=1;k<rings.length;k++)for(let j=0;j<32;j++){
    const n=(j+1)%32,A=rings[k-1][j],B=rings[k-1][n]
-   faces.push([A[0]*s+A[1]*c,[A,B,rings[k][n],rings[k][j]],'hsl(102 29% '+(72-k*2+7*Math.sin(j*Math.PI/16-1))+ '%)'])
+   for(const tri of [[A,B,rings[k][n]],[A,rings[k][n],rings[k][j]]]){
+    const N=normal(...tri),rock=N[2]<.926
+    const base=rock?['#938c83','#beb8aa','#a6a399']:['#38634a','#528050','#719450']
+    faces.push([tri.reduce((v,p)=>v+dot3(p,eye),0),tri,shade(base[(k+j)%3],rock?'granite':'forest',N)])
+   }
   }
   faces.sort((a,b)=>a[0]-b[0]).forEach(([,v,col])=>{poly(col,...v);line(col,.85,...v,v[0])})
   poly('#6b985f',...rings[8])
@@ -351,7 +416,10 @@ function paint(){
    for(let i=0;i<6;i++){
     const [x,y]=map(X+i%3*28,Y+Math.floor(i/3)*29)
     const H=21+random()*35
-    obj(x,y,()=>box(x,y,0,28,13,H,-.15,['#fffef8','#dae0e0','#b2c0c4']))
+    if(regional){
+     shadow(x,y,28,13,-.15,H)
+     obj(x,y,()=>box(x,y,0,28,13,H,-.15,['#e5e7e4','#91b4cd','#799ab6'],Math.round(H/3),0,i%3?'wall':'glass'))
+    }
    }
   }
   g.restore()
@@ -381,8 +449,9 @@ function paint(){
  }
  function bead(x,y,z,r,base,top,q=1){
   const [a,b]=point(x,y,z),R=r*u
-  const fill=g.createRadialGradient(a-R*.3,b-R*.4,0,a,b,R*1.1)
-  fill.addColorStop(0,top);fill.addColorStop(1,base);oval(fill,x,y,z,r,q)
+  const sx=-.48*c-.35*s,sy=(-.48*s+.35*c)*tilt-up
+  const fill=g.createRadialGradient(a+R*sx*.64,b+R*sy*.59,0,a,b,R*1.1)
+  fill.addColorStop(0,shade(top,"forest",sunDir));fill.addColorStop(1,shade(base,"forest",[0,-1,0]));oval(fill,x,y,z,r,q)
  }
  // A single closed road around the courtyard, inside the apartment boundary.
  g.save()
@@ -397,7 +466,7 @@ function paint(){
  g.closePath()
  for(const [color,width] of [['#dbd9c8',5.6],[daylight?'#949c9f':'#797f93',4.9],['#e3d9b4',.13]]){
   if(width<1)g.setLineDash([1.4*u,2.6*u])
-  g.strokeStyle=color;g.lineWidth=Math.max(.45,width*u);g.stroke()
+  g.strokeStyle=surface(color);g.lineWidth=Math.max(.45,width*u);g.stroke()
  }
  g.restore()
  function gardenScene(){
@@ -420,8 +489,8 @@ function paint(){
   obj(x,y,()=>{
    const [px,py]=point(x,y)
    g.save();g.translate(px,py);g.scale(u*size,u*size);g.lineCap='round'
-   function dot(X,Y,r,color,q=1){g.beginPath();g.ellipse(X,Y,r,r*q,0,0,7);g.fillStyle=color;g.fill()}
-   function limb(X,Y,U,V,r,col){g.strokeStyle=col;g.lineWidth=r;g.beginPath();g.moveTo(X,Y);g.lineTo(U,V);g.stroke()}
+   function dot(X,Y,r,color,q=1){g.beginPath();g.ellipse(X,Y,r,r*q,0,0,7);g.fillStyle=shade(color,color.startsWith('#ff')?'skin':'cloth');g.fill()}
+   function limb(X,Y,U,V,r,col){g.strokeStyle=shade(col,'cloth');g.lineWidth=r;g.beginPath();g.moveTo(X,Y);g.lineTo(U,V);g.stroke()}
    dot(.12,0,.82,'#18274966',.45)
    const bounce=Math.abs(step)*(running?.19:.09)
    for(const side of [-1,1]){
@@ -565,10 +634,10 @@ function paint(){
   oval(daylight?'#50afba':'#28758a',-30,2.65,0,2.55)
   fountain(-30,2.6,1.38)
   obj(-38,1.8,()=>{
-   box(-38,1.8,0,5.8,3.3,2.6,-.25,['#faefd6','#536f81','#263754'])
-   for(let k=-2;k<=2;k++)box(-38+k,3.4-k*.25,.25,.8,.14,2,-.25,['#fff',daylight?'#94d2e3':'#ffda91',daylight?'#467998':'#925f49'])
+   box(-38,1.8,0,5.8,3.3,2.6,-.25,['#faefd6','#536f81','#263754'],1,0,"glass")
+   for(let k=-2;k<=2;k++)box(-38+k,3.4-k*.25,.25,.8,.14,2,-.25,['#fff',daylight?'#94d2e3':'#ffda91',daylight?'#467998':'#925f49'],0,0,"glass")
    box(-38,1.8,2.6,6.4,4,.35,-.25,['#faf4e1','#ced5df','#838fa5'])
-   for(let k=0;k<4;k++)box(-40+k,2-k*.25,3,.87,2,.06,-.25,['#42516d','#293d4b','#465070'])
+   for(let k=0;k<4;k++)box(-40+k,2-k*.25,3,.87,2,.06,-.25,['#42516d','#293d4b','#465070'],0,0,"solar")
   })
   // Curved dark pebble basin alongside the yellow canopy.
   const basin=Array.from({length:41},(_,i)=>[-27+10.8*i/40,-2.38+1.02*Math.sin(i*.13)])
@@ -596,8 +665,8 @@ function paint(){
   for(const [x,y] of [[-32,-7],[-24,-7.4],[-12,-7.4],[-54,10],[-29,12],[-14,12]]){
    obj(x,y,()=>{
     for(let k of [-1,1])box(x+k,y,0,.18,.55,.6,0,solar)
-    for(let k=0;k<3;k++)box(x,y+k*.24,.6,2.55,.2,.12,0,['#efac74','#96564a','#673e38'])
-    box(x,y,.95,2.55,.12,.48,0,['#e6a872','#a75d42','#67403c'])
+    for(let k=0;k<3;k++)box(x,y+k*.24,.6,2.55,.2,.12,0,['#efac74','#96564a','#673e38'],0,0,"wood")
+    box(x,y,.95,2.55,.12,.48,0,['#e6a872','#a75d42','#67403c'],0,0,"wood")
    })
   }
  }
@@ -611,8 +680,8 @@ function paint(){
    const x=-284+k*26,y=k%2?63.8:71.6
    obj(x,y,()=>{
     const col=['#e36e61','#edbe59','#84aec6','#ece9dd'][k%4]
-    box(x,y,.3,5.4,2.35,1,0,[col,col,'#485476'])
-    box(x,y,1.3,3.2,2,.98,0,[col,'#253251','#31435b'])
+    box(x,y,.3,5.4,2.35,1,0,[col,col,'#485476'],0,0,"car")
+    box(x,y,1.3,3.2,2,.98,0,[col,'#253251','#31435b'],0,0,"glass")
     for(const a of [-1.6,1.6])for(const b of [-1,1])oval('#232c41',x+a,y+b,.5,.52,1)
     glow(x+(k%2?-2.75:2.75),y,.9,3,'#fff7a7ed')
    })
@@ -654,7 +723,7 @@ function paint(){
   const tint=random()
   const [i,j]=point(x,y);if(i< -r*u*3||i>w+r*u*3||j< -r*u*3||j>h+r*u*5)return
   const col=['#496e49','#5f8551','#759954','#8eaa5d'][Math.floor(tint*4)]
-  oval('#263f3838',x+1,y+1,0,r*1.3)
+  oval('#15283a54',x+r*.8,y-r*.61,0,r*1.3)
   obj(x,y,()=>{
    line('#665541',.32,[x,y],[x,y,r*1.8])
    if(garden){
@@ -662,7 +731,7 @@ function paint(){
     bead(x,y,r*1.8,r,'#194354',tip,1.08)
     for(const d of [-1,1])bead(x+d*r*.58,y,r*1.49,r*.57,'#214b4c',tip)
     bead(x,y,r*2.17,r*.74,'#32655b',tip)
-   }else{oval(col,x,y,r*1.75,r,1.2);oval('#e0ed9d40',x-r*.22,y,r*2.23,r*.71,.86)}
+   }else bead(x,y,r*1.75,r,'#243e33',col,1.2)
   })
  }
  // Plant along the local tangent, leaving the bridge and courts clear.
@@ -692,23 +761,61 @@ function paint(){
   belt([[-92,18],[-90,36],[-94,51]],4,2,1.7)
   belt([[89,-47],[91,-30],[87,-20]],5,3,2)
  }
- function box(x,y,z,L,B,H,a,colors,n=0){
+ function shadow(x,y,L,B,a,H){
+  if(!daylight)return
+  const C=Math.cos(a),S=Math.sin(a),dx=-H*sunDir[0]/sunDir[2],dy=-H*sunDir[1]/sunDir[2]
+  const hull=[]
+  for(const i of [-L/2,L/2])for(const j of [-B/2,B/2]){
+   const X=x+i*C-j*S,Y=y+i*S+j*C
+   hull.push([X,Y],[X+dx,Y+dy])
+  }
+  hull.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
+  function chain(points){
+   const rim=[]
+   for(const p of points){
+    while(rim.length>1){
+     const A=rim.at(-2),B=rim.at(-1)
+     if((B[0]-A[0])*(p[1]-A[1])>(B[1]-A[1])*(p[0]-A[0]))break
+     rim.pop()
+    }
+    rim.push(p)
+   }
+   rim.pop();return rim
+  }
+  poly('#17263966',...chain(hull),...chain(hull.reverse()))
+ }
+ function box(x,y,z,L,B,H,a,colors,n=0,id=0,material='paint'){
   const C=Math.cos(a),S=Math.sin(a)
   const P=(l,b,k=z)=>[x+C*l-S*b,y+S*l+C*b,k]
   const A=L/2,D=B/2,Z=z+H
   const X=Math.sin(angle+a)>0?A:-A,Y=Math.cos(angle+a)>0?D:-D
+  const curtain=material==='glass'
+  if(colors===solar)material='solar'
+  if(colors===ivory)material='wall'
   function wall(v,t,end){
    const V=[...v.slice(0,2),Z],T=[...t.slice(0,2),Z]
-   if(!n){poly(colors[end?2:1],v,t,T,V);return}
-   const tex=facade(n,end?3:Math.max(3,Math.round(L/3)),end?.24:Y>0?.03:.14,end)
+   const N=end?[C*Math.sign(X),S*Math.sign(X),0]:[-S*Math.sign(Y),C*Math.sign(Y),0]
    const [i,j]=point(...V),[k,l]=point(...T)
-   if(Math.abs(i-k)<.01)return
-   g.save();g.transform((k-i)/tex.width,(l-j)/tex.width,0,H*up*u/tex.height,i,j)
-   g.drawImage(tex,0,0);g.restore()
+   if(Math.abs(i-k)<.01||Math.max(i,k)<0||Math.min(i,k)>w||Math.min(j,l)>h||Math.max(j,l)+H*up*u<0)return
+   if(!n||H*u<10||Math.abs(i-k)<2){
+    poly(shade(colors[end?2:1],material,N),v,t,T,V);return
+   }
+   const tex=facade(n,end?3:Math.max(3,Math.round(L/3)),N,end,curtain,shade,eye)
+   g.save()
+   if(i<k)g.transform((k-i)/tex.width,(l-j)/tex.width,0,H*up*u/tex.height,i,j)
+   else g.transform((i-k)/tex.width,(j-l)/tex.width,0,H*up*u/tex.height,k,l)
+   g.drawImage(tex,0,0)
+   if(id&&end){
+    g.textAlign='center';g.textBaseline='middle';g.font='bold 31px sans-serif'
+    g.fillStyle=daylight?'#183146':'#fffdf1'
+    g.fillText(String(id),62,tex.height*.22,61)
+   }
+   g.restore()
   }
   wall(P(-A,Y),P(A,Y),false);wall(P(X,-D),P(X,D),true)
-  poly(colors[0],P(-A,-D,Z),P(A,-D,Z),P(A,D,Z),P(-A,D,Z))
+  poly(shade(colors[0],curtain?'steel':material),P(-A,-D,Z),P(A,-D,Z),P(A,D,Z),P(-A,D,Z))
  }
+
  const ivory=['#fffef8','#e4e6e5','#abb5bd'],solar=['#334452','#485263','#263746']
  if(!regional)city()
  gardenScene()
@@ -730,9 +837,9 @@ function paint(){
    parts.push([x+Math.cos(a)*(L+4)/2,y+Math.sin(a)*(L+4)/2,L-4,10,a])
   }
   for(const [X,Y,L,B,a] of parts){
-   poly('#26384524',[X-6,Y-5],[X+6,Y-5],[X+6+H*.23,Y+H*.15],[X-3+H*.23,Y+H*.15])
+   shadow(X,Y,L,B,a,H)
    obj(X,Y,()=>{
-    box(X,Y,0,L,B,H,a,ivory,n)
+    box(X,Y,0,L,B,H,a,ivory,n,id)
     box(X,Y,H,L+.25,B+.25,.52,a,ivory)
     if(X===x&&Y===y)box(X,Y,H+.5,7,6,3.6,a,ivory)
     else{
@@ -753,6 +860,37 @@ function paint(){
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
+ // An illustrative flyover above the river side of the site.
+ function flyover(){
+  const t=time*.094,dx=Math.cos(t),dy=Math.sin(t)
+  const x=-30+112*dy,y=-74*dx,z=111
+  const P=([l,b,h=0])=>[x+l*dx-b*dy,y+l*dy+b*dx,z+h]
+  const faces=[]
+  function panel(color,m,...v){
+   const pts=v.map(P),N=normal(...pts)
+   const depth=pts.reduce((d,p)=>d+dot3(eye,p),0)/pts.length
+   const draw=()=>poly(shade(color,m,dot3(eye,N)<0?N.map(x=>-x):N),...pts)
+   faces.push([depth,draw])
+   return draw
+  }
+  for(const r of [-1,1]){
+   panel('#929da7',[.5,.46],[4,0],[-4,7*r],[-5,7*r],[-5,0])
+   panel('#677889',[.42,.54],[-5,0],[-8,4*r],[-9,4*r],[-8,0])
+   panel('#526375',[.55,.39],[-4,r],[-7,1.6*r,3.7],[-8,1.6*r,3.7],[-8,r])
+   panel('#8694a1',[.57,.42],[11,0],[2,1.6*r],[-6,1.5*r],[-6,0,1.25],[2,0,1.4])
+   panel('#293039',[.35,.6],[-6,1.5*r],[-9,1.25*r],[-9,0,.8],[-6,0,1.25])
+   panel('#384653',[.7,.3],[-9,1.25*r],[-9.4,1.12*r],[-9.4,0,.7],[-9,0,.8])
+  }
+  const canopy=['#6bacca',[.55,.3],[7,0,.74],[3,-.96,1.2],[1,0,1.7],[3,.96,1.2]]
+  faces.sort((a,b)=>a[0]-b[0]).forEach(f=>f[1]())
+  for(const r of [-1,1]){
+   line('#1e2c3eb0',.12,...[[-4.2,6.6*r],[-3.6,2*r],[-2,1.4*r],[-2,0,1.34]].map(P))
+   for(let j=0;j<6;j++)line('#eff8ff88',.055,P([-3+j*.29,r*(2+j%3*.41)]),P([-2.5+j*.29,r*(2.12+j%3*.41)]))
+   for(let j=0;j<4;j++)line('#12161996',.14,P([-6.3-j*.48,r*1.33]),P([-6.3-j*.48,0,1.18-j*.12]))
+  }
+  panel(...canopy)()
+ }
+ if(!regional&&view===0)flyover()
  g.font='600 '+(w<550?9:12)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
  if(regional){
   const compact=w<600,occupied=[]
