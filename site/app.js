@@ -860,37 +860,6 @@ function paint(){
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
- // An illustrative flyover above the river side of the site.
- function flyover(){
-  const t=time*.094,dx=Math.cos(t),dy=Math.sin(t)
-  const x=-30+112*dy,y=-74*dx,z=111
-  const P=([l,b,h=0])=>[x+l*dx-b*dy,y+l*dy+b*dx,z+h]
-  const faces=[]
-  function panel(color,m,...v){
-   const pts=v.map(P),N=normal(...pts)
-   const depth=pts.reduce((d,p)=>d+dot3(eye,p),0)/pts.length
-   const draw=()=>poly(shade(color,m,dot3(eye,N)<0?N.map(x=>-x):N),...pts)
-   faces.push([depth,draw])
-   return draw
-  }
-  for(const r of [-1,1]){
-   panel('#929da7',[.5,.46],[4,0],[-4,7*r],[-5,7*r],[-5,0])
-   panel('#677889',[.42,.54],[-5,0],[-8,4*r],[-9,4*r],[-8,0])
-   panel('#526375',[.55,.39],[-4,r],[-7,1.6*r,3.7],[-8,1.6*r,3.7],[-8,r])
-   panel('#8694a1',[.57,.42],[11,0],[2,1.6*r],[-6,1.5*r],[-6,0,1.25],[2,0,1.4])
-   panel('#293039',[.35,.6],[-6,1.5*r],[-9,1.25*r],[-9,0,.8],[-6,0,1.25])
-   panel('#384653',[.7,.3],[-9,1.25*r],[-9.4,1.12*r],[-9.4,0,.7],[-9,0,.8])
-  }
-  const canopy=['#6bacca',[.55,.3],[7,0,.74],[3,-.96,1.2],[1,0,1.7],[3,.96,1.2]]
-  faces.sort((a,b)=>a[0]-b[0]).forEach(f=>f[1]())
-  for(const r of [-1,1]){
-   line('#1e2c3eb0',.12,...[[-4.2,6.6*r],[-3.6,2*r],[-2,1.4*r],[-2,0,1.34]].map(P))
-   for(let j=0;j<6;j++)line('#eff8ff88',.055,P([-3+j*.29,r*(2+j%3*.41)]),P([-2.5+j*.29,r*(2.12+j%3*.41)]))
-   for(let j=0;j<4;j++)line('#12161996',.14,P([-6.3-j*.48,r*1.33]),P([-6.3-j*.48,0,1.18-j*.12]))
-  }
-  panel(...canopy)()
- }
- if(!regional&&view===0)flyover()
  g.font='600 '+(w<550?9:12)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
  if(regional){
   const compact=w<600,occupied=[]
