@@ -173,91 +173,10 @@ function normal(a,b,c){
  const [x,y,z]=b.map((v,i)=>v-a[i]),[i,j,k]=c.map((v,i)=>v-a[i])
  return unit([y*k-z*j,z*i-x*k,x*j-y*i])
 }
-// Linear, equirectangular HDR radiance. The low sun halo, sky and ground
-// share the same orientation as the model. No remote image dependencies.
-let environment
 function grade(v,i){
  const x=Math.max(0,v)*(daylight?[1.05,1,.94]:[.83,.97,1.17])[i]
  const tone=x<.65?x:.65+.35*(1-Math.exp(-2.857*(x-.65)))
  return Math.round(255*Math.pow(tone,1/2.2))
-}
-function skyMap(){
- if(environment&&environment.day===daylight)return environment
- const width=512,height=256,tau=2*Math.PI
- const data=new Float32Array(width*height*3),levels=[data]
- // Periodic value noise, with a shared seam at azimuth zero.
- const random=new Float32Array(256*256)
- let state=427
- for(let i=0;i<random.length;i++){state=state*16807%2147483647;random[i]=state/2147483647}
- function clouds(u,v){
-  let f=0,amp=.57
-  for(let size=8;size<=256;size*=2){
-   const X=u*size,Y=v*size*1.8,x=Math.floor(X),y=Math.floor(Y)
-   let a=X-x,b=Y-y;a*=a*(3-2*a);b*=b*(3-2*b)
-   const i=x%size,k=(x+1)%size,row=(y&255)*256,next=((y+1)&255)*256
-   f+=amp*((random[row+i]*(1-a)+random[row+k]*a)*(1-b)+(random[next+i]*(1-a)+random[next+k]*a)*b)
-   amp*=.5
-  }
-  return Math.min(1,Math.max(0,(f-.49)*3.2))
- }
- for(let y=0;y<height;y++){
-  const lat=Math.PI*(.5-(y+.5)/height),z=Math.sin(lat),r=Math.cos(lat)
-  for(let x=0;x<width;x++){
-   const a=tau*(x+.5)/width,X=r*Math.cos(a),Y=r*Math.sin(a)
-   const sun=Math.max(0,X*sunDir[0]+Y*sunDir[1]+z*sunDir[2])
-   const haze=Math.exp(-Math.abs(z)*3.5)
-   const cloud=z>0?clouds(x/width,lat+.04*Math.sin(4*a))*r*.88:0
-   const star=!daylight&&z>0&&Math.sin(x*51+y*329)*Math.cos(x*17-y*113)>.995?1.4:0
-   for(let i=0;i<3;i++){
-    const ground=[.18,.20,.19][i]+.21*haze
-    const air=[.105,.35,.76][i]+[.93,.72,.46][i]*haze+cloud*[1.07,.93,.78][i]
-    const light=[1,.89,.7][i]*(22*sun**2400+1.9*sun**32)
-    data[(y*width+x)*3+i]=z<0?ground*(daylight?1:.18):
-     daylight?air+light:air*[.04,.065,.13][i]+light*.043+star
-   }
-  }
- }
- // Latitude-weighted downsampling for the roughness lookup.
- for(let w=width;w>8;w/=2){
-  const src=levels.at(-1),dst=new Float32Array(src.length/4)
-  for(let y=0;y<w/4;y++){
-   const a=Math.sin(Math.PI*(2*y+.5)/(w/2)),b=Math.sin(Math.PI*(2*y+1.5)/(w/2))
-   for(let x=0;x<w/2;x++)for(let i=0;i<3;i++){
-    const k=(y*w+x)*6+i,l=k+w*3
-    dst[(y*w/2+x)*3+i]=((src[k]+src[k+3])*a+(src[l]+src[l+3])*b)/(2*(a+b))
-   }
-  }
-  levels.push(dst)
- }
- function sample(a,z,rough){
-  const m=Math.min(levels.length-1,Math.round(rough*6)),w=width>>m,p=levels[m]
-  const x=(a/tau+2)*w-.5,y=Math.max(0,Math.min(w/2-1,(.5-Math.asin(Math.max(-1,Math.min(1,z)))/Math.PI)*w/2-.5))
-  const x0=Math.floor(x)%w,x1=(x0+1)%w,y0=Math.floor(y),y1=Math.min(y0+1,w/2-1),fx=x%1,fy=y%1
-  return [0,1,2].map(i=>(p[(y0*w+x0)*3+i]*(1-fx)+p[(y0*w+x1)*3+i]*fx)*(1-fy)+(p[(y1*w+x0)*3+i]*(1-fx)+p[(y1*w+x1)*3+i]*fx)*fy)
- }
- return environment={day:daylight,sample,levels}
-}
-function drawSky(g,w,h,angle,tilt){
- const extent=Math.min(1,Math.max(0,(.58-tilt)/.30))
- if(!extent)return
- const sky=skyMap()
- if(!sky.strip){
-  const strip=document.createElement('canvas'),ctx=strip.getContext('2d')
-  strip.width=512;strip.height=128
-  const pixels=ctx.createImageData(512,128)
-  for(let i=0;i<512*128;i++){
-   for(let k=0;k<3;k++)pixels.data[4*i+k]=grade(sky.levels[0][3*i+k],k)
-   pixels.data[4*i+3]=255
-  }
-  ctx.putImageData(pixels,0,0);sky.strip=strip
- }
- const span=4*w,x=-span*(((1.625-angle/(2*Math.PI))%1+1)%1)
- const edge=h*.205*extent
- g.save();g.globalAlpha=Math.min(1,extent*2)
- for(const start of [x,x+span])g.drawImage(sky.strip,0,80,512,48,start,0,span,edge+1)
- const fog=g.createLinearGradient(0,edge-1,0,edge+h*.115)
- fog.addColorStop(0,daylight?'#fff1dc':'#243755');fog.addColorStop(1,daylight?'#fff1dc00':'#24375500')
- g.fillStyle=fog;g.fillRect(0,edge-1,w,h*.12);g.restore()
 }
 // Repeatable material tiles in model space, generated once per light cycle.
 const tileBank=new Map()
@@ -300,7 +219,6 @@ function materialTile(kind,base){
  return tile
 }
 function lighting(V){
- const skyEnv=skyMap(),ambient=skyEnv.sample(0,.78,1)
  const H=unit(V.map((v,i)=>v+sunDir[i])),f=(1-dot3(V,H))**5
  const cache=new Map()
  function shade(hex,material='paving',N=vertical){
@@ -311,19 +229,16 @@ function lighting(V){
   const nv=Math.max(.001,dot3(N,V)),nl=Math.max(0,dot3(N,sunDir)),nh=Math.max(0,dot3(N,H))
   const a2=roughness**4,k=(roughness+1)**2/8
   const D=a2/(Math.PI*(nh*nh*(a2-1)+1)**2)
-  const spec=D/(4*(nv*(1-k)+k)*(nl*(1-k)+k))
+  const matte=material==='water'||material==='glass'
+  const spec=matte?0:D/(4*(nv*(1-k)+k)*(nl*(1-k)+k))
   const rgb=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16)
-  const rx=2*nv*N[0]-V[0],ry=2*nv*N[1]-V[1],rz=2*nv*N[2]-V[2]
-  // Balcony glass also sees the upper hemisphere through the tilted panes.
-  const glass=material==='glass'||Array.isArray(material)
-  const sky=skyEnv.sample(Math.atan2(ry,rx),glass?Math.abs(rz)*.64:rz,roughness)
   const color=[0,1,2].map(i=>{
    const base=(((rgb>>(16-i*8))&255)/255)**2.2
+   if(matte)return grade(base*(daylight?.55+.42*nl:.10+.05*nl),i)
    const F0=.04*(1-metalness)+base*metalness,F=F0+(1-F0)*f
    const direct=(daylight?3.45:.52)*nl*(1-.055*i)*((1-F)*(1-metalness)*base/Math.PI+F*spec)
-   const indirect=base*(1-metalness)*((daylight?.19:.092)+.22*ambient[i])
-   const reflection=sky[i]*(F0+(1-F0)*(1-nv)**5)*(1-.8*roughness)
-   const v=direct+indirect+reflection
+   const indirect=base*((daylight?.27:.11)*(1+.1*i))
+   const v=direct+indirect
    return grade(v,i)
   })
   const out='rgb('+color.join(',')+')'
@@ -335,15 +250,13 @@ function lighting(V){
 // Cache by quantized lighting, with a bounded working set during continuous orbit.
 function facade(n,bays,N,end,curtain,shade,V){
  const wall=shade('#e6e7e3','wall',N)
- const reflection=2*dot3(N,V)*N[0]-V[0]
- const band=Math.round(5*reflection),glint=Math.round(5*dot3(N,V))
- const key=[daylight,n,bays,wall,end,curtain,band,glint,Math.round(7*(2*dot3(N,V)*N[1]-V[1])),Math.round(V[2]*8),Math.round(dot3(N,sunDir)*12)].join()
+ const key=[daylight,n,bays,wall,end,curtain,Math.round(dot3(N,V)*5),Math.round(dot3(N,sunDir)*12)].join()
  if(surfaces.has(key))return surfaces.get(key)
  const tile=document.createElement('canvas'),p=tile.getContext('2d')
  tile.width=bays*32;tile.height=n*24
  p.fillStyle=p.createPattern(materialTile('concrete',wall),'repeat')||wall;p.fillRect(0,0,tile.width,tile.height)
  const frame=shade('#465468','steel',N),rail=shade('#cbd3da','steel',N)
- const glass=Array.from({length:6},(_,i)=>shade('#86bce3',[.7,.1+i*.02],N))
+ const glass=['#86bce3','#8cb6d4','#7fabc9','#8ab9dc','#84b4d8','#95c0df'].map(col=>shade(col,'glass',N))
  for(let j=0;j<bays;j++)for(let i=0;i<n;i++){
   const x=j*32,y=i*24
   if(end&&!curtain&&j!==0)continue
@@ -354,12 +267,6 @@ function facade(n,bays,N,end,curtain,shade,V){
    const l=a+1+pane*b/2,seed=(hash+pane*47)%101
    p.fillStyle=!daylight&&seed<26?'#ffdb98':glass[seed%6]
    p.fillRect(l,y+2,b/2-1,h-2)
-   // Filtered sky gradient and cloud streaks across the reflected horizon.
-   const cloud=Math.max(0,Math.sin(j*.71+i*.45+band*.52))
-   p.fillStyle='rgba(255,255,255,'+((.05+.24*(1-i/n)+cloud*.16+seed*.001)*(daylight?1:.19))+')'
-   p.fillRect(l,y+2,b/2-1,h-3)
-   p.fillStyle='rgba(13,35,56,'+(.09+seed*.0012)+')'
-   p.fillRect(l,y+h*.62,b/2-1,h*.38)
   }
   if(!curtain&&!end){
    p.fillStyle=rail;p.fillRect(x+2,y+14,28,1);p.fillRect(x+1,y+19,30,2)
@@ -1206,7 +1113,6 @@ function paint(){
   }
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
- if(!regional)drawSky(g,w,h,angle,tilt)
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
  g.font='600 '+(w<550?9:12)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
  if(regional){
@@ -1402,9 +1308,7 @@ new IntersectionObserver(([entry])=>{
 }).observe(cv)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const initialView=new URLSearchParams(location.search).get('view')
-if(initialView==='sky'){
- stopSpin();elevation=-.47;tz=60;paint()
-}else if(initialView==='bonghwa'){
+if(initialView==='bonghwa'){
  $('#places button:last-child').click()
  panX=749;panY=-444;tx=0;ty=0;tz=38;angle=-.38;elevation=-.22
  setZoom(.49)
