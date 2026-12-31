@@ -173,7 +173,134 @@ function normal(a,b,c){
  const [x,y,z]=b.map((v,i)=>v-a[i]),[i,j,k]=c.map((v,i)=>v-a[i])
  return unit([y*k-z*j,z*i-x*k,x*j-y*i])
 }
+// Linear, equirectangular HDR radiance. The low sun halo, sky and ground
+// share the same orientation as the model. No remote image dependencies.
+let environment
+function grade(v,i){
+ const x=Math.max(0,v)*(daylight?[1.05,1,.94]:[.83,.97,1.17])[i]
+ const tone=x<.65?x:.65+.35*(1-Math.exp(-2.857*(x-.65)))
+ return Math.round(255*Math.pow(tone,1/2.2))
+}
+function skyMap(){
+ if(environment&&environment.day===daylight)return environment
+ const width=512,height=256,tau=2*Math.PI
+ const data=new Float32Array(width*height*3),levels=[data]
+ // Periodic value noise, with a shared seam at azimuth zero.
+ const random=new Float32Array(256*256)
+ let state=427
+ for(let i=0;i<random.length;i++){state=state*16807%2147483647;random[i]=state/2147483647}
+ function clouds(u,v){
+  let f=0,amp=.57
+  for(let size=8;size<=256;size*=2){
+   const X=u*size,Y=v*size*1.8,x=Math.floor(X),y=Math.floor(Y)
+   let a=X-x,b=Y-y;a*=a*(3-2*a);b*=b*(3-2*b)
+   const i=x%size,k=(x+1)%size,row=(y&255)*256,next=((y+1)&255)*256
+   f+=amp*((random[row+i]*(1-a)+random[row+k]*a)*(1-b)+(random[next+i]*(1-a)+random[next+k]*a)*b)
+   amp*=.5
+  }
+  return Math.min(1,Math.max(0,(f-.49)*3.2))
+ }
+ for(let y=0;y<height;y++){
+  const lat=Math.PI*(.5-(y+.5)/height),z=Math.sin(lat),r=Math.cos(lat)
+  for(let x=0;x<width;x++){
+   const a=tau*(x+.5)/width,X=r*Math.cos(a),Y=r*Math.sin(a)
+   const sun=Math.max(0,X*sunDir[0]+Y*sunDir[1]+z*sunDir[2])
+   const haze=Math.exp(-Math.abs(z)*3.5)
+   const cloud=z>0?clouds(x/width,lat+.04*Math.sin(4*a))*r*.88:0
+   const star=!daylight&&z>0&&Math.sin(x*51+y*329)*Math.cos(x*17-y*113)>.995?1.4:0
+   for(let i=0;i<3;i++){
+    const ground=[.18,.20,.19][i]+.21*haze
+    const air=[.105,.35,.76][i]+[.93,.72,.46][i]*haze+cloud*[1.07,.93,.78][i]
+    const light=[1,.89,.7][i]*(22*sun**2400+1.9*sun**32)
+    data[(y*width+x)*3+i]=z<0?ground*(daylight?1:.18):
+     daylight?air+light:air*[.04,.065,.13][i]+light*.043+star
+   }
+  }
+ }
+ // Latitude-weighted downsampling for the roughness lookup.
+ for(let w=width;w>8;w/=2){
+  const src=levels.at(-1),dst=new Float32Array(src.length/4)
+  for(let y=0;y<w/4;y++){
+   const a=Math.sin(Math.PI*(2*y+.5)/(w/2)),b=Math.sin(Math.PI*(2*y+1.5)/(w/2))
+   for(let x=0;x<w/2;x++)for(let i=0;i<3;i++){
+    const k=(y*w+x)*6+i,l=k+w*3
+    dst[(y*w/2+x)*3+i]=((src[k]+src[k+3])*a+(src[l]+src[l+3])*b)/(2*(a+b))
+   }
+  }
+  levels.push(dst)
+ }
+ function sample(a,z,rough){
+  const m=Math.min(levels.length-1,Math.round(rough*6)),w=width>>m,p=levels[m]
+  const x=(a/tau+2)*w-.5,y=Math.max(0,Math.min(w/2-1,(.5-Math.asin(Math.max(-1,Math.min(1,z)))/Math.PI)*w/2-.5))
+  const x0=Math.floor(x)%w,x1=(x0+1)%w,y0=Math.floor(y),y1=Math.min(y0+1,w/2-1),fx=x%1,fy=y%1
+  return [0,1,2].map(i=>(p[(y0*w+x0)*3+i]*(1-fx)+p[(y0*w+x1)*3+i]*fx)*(1-fy)+(p[(y1*w+x0)*3+i]*(1-fx)+p[(y1*w+x1)*3+i]*fx)*fy)
+ }
+ return environment={day:daylight,sample,levels}
+}
+function drawSky(g,w,h,angle,tilt){
+ const extent=Math.min(1,Math.max(0,(.58-tilt)/.30))
+ if(!extent)return
+ const sky=skyMap()
+ if(!sky.strip){
+  const strip=document.createElement('canvas'),ctx=strip.getContext('2d')
+  strip.width=512;strip.height=128
+  const pixels=ctx.createImageData(512,128)
+  for(let i=0;i<512*128;i++){
+   for(let k=0;k<3;k++)pixels.data[4*i+k]=grade(sky.levels[0][3*i+k],k)
+   pixels.data[4*i+3]=255
+  }
+  ctx.putImageData(pixels,0,0);sky.strip=strip
+ }
+ const span=4*w,x=-span*(((1.625-angle/(2*Math.PI))%1+1)%1)
+ const edge=h*.205*extent
+ g.save();g.globalAlpha=Math.min(1,extent*2)
+ for(const start of [x,x+span])g.drawImage(sky.strip,0,80,512,48,start,0,span,edge+1)
+ const fog=g.createLinearGradient(0,edge-1,0,edge+h*.115)
+ fog.addColorStop(0,daylight?'#fff1dc':'#243755');fog.addColorStop(1,daylight?'#fff1dc00':'#24375500')
+ g.fillStyle=fog;g.fillRect(0,edge-1,w,h*.12);g.restore()
+}
+// Repeatable material tiles in model space, generated once per light cycle.
+const tileBank=new Map()
+const groundTypes={
+ '#96b87e':'lawn','#9cbc81':'lawn','#83b569':'lawn','#548754':'lawn','#467458':'lawn',
+ '#e0ddce':'stone','#dedbd0':'stone','#f2e7d4':'stone','#e7dac2':'stone','#e3d7b5':'stone',
+ '#838e99':'asphalt','#424d68':'asphalt','#949c9f':'asphalt','#797f93':'asphalt',
+ '#328996':'ripples','#225466':'ripples','#50afba':'ripples','#28758a':'ripples','#88c9da':'ripples'
+}
+function materialTile(kind,base){
+ const key=kind+base
+ if(tileBank.has(key))return tileBank.get(key)
+ const tile=document.createElement('canvas'),p=tile.getContext('2d')
+ tile.width=tile.height=128
+ let seed=7591
+ function noise(){seed=seed*16807%2147483647;return seed/2147483647}
+ p.fillStyle=base;p.fillRect(0,0,128,128)
+ if(kind==='stone'){
+  for(let y=0;y<128;y+=16)for(let x=-((y/16)%2)*16;x<128;x+=32){
+   p.fillStyle=noise()<.5?'#654b3520':'#fffae025';p.fillRect(x,y,32,16)
+   p.fillStyle='#40382b42';p.fillRect(x,y,32,1);p.fillRect(x,y,1,16)
+   p.fillStyle='#ffffff5a';p.fillRect(x,y+1,32,1)
+  }
+ }
+ if(kind==='ripples'){
+  for(let i=0;i<165;i++){
+   const x=noise()*128,y=noise()*128,len=3+noise()*21
+   p.fillStyle=i%3?'#d2faff36':'#07334840'
+   for(const X of [x,x-128])p.fillRect(X,y,len,.5+noise())
+  }
+ }else{
+  for(let i=0;i<3100;i++){
+   const x=noise()*128,y=noise()*128
+   p.fillStyle=kind==='lawn'?(i%2?'#1d462532':'#e3ed9252'):(i%2?'#1318202e':'#ffffff3d')
+   p.fillRect(x,y,kind==='lawn'?1.6:.9,kind==='lawn'?1+noise()*4:.9)
+  }
+ }
+ if(tileBank.size>=48)tileBank.delete(tileBank.keys().next().value)
+ tileBank.set(key,tile)
+ return tile
+}
 function lighting(V){
+ const skyEnv=skyMap(),ambient=skyEnv.sample(0,.78,1)
  const H=unit(V.map((v,i)=>v+sunDir[i])),f=(1-dot3(V,H))**5
  const cache=new Map()
  function shade(hex,material='paving',N=vertical){
@@ -186,15 +313,18 @@ function lighting(V){
   const D=a2/(Math.PI*(nh*nh*(a2-1)+1)**2)
   const spec=D/(4*(nv*(1-k)+k)*(nl*(1-k)+k))
   const rgb=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16)
-  const sky=daylight?[.48,.71,1]:[.12,.2,.44]
+  const rx=2*nv*N[0]-V[0],ry=2*nv*N[1]-V[1],rz=2*nv*N[2]-V[2]
+  // Balcony glass also sees the upper hemisphere through the tilted panes.
+  const glass=material==='glass'||Array.isArray(material)
+  const sky=skyEnv.sample(Math.atan2(ry,rx),glass?Math.abs(rz)*.64:rz,roughness)
   const color=[0,1,2].map(i=>{
    const base=(((rgb>>(16-i*8))&255)/255)**2.2
    const F0=.04*(1-metalness)+base*metalness,F=F0+(1-F0)*f
    const direct=(daylight?3.45:.52)*nl*(1-.055*i)*((1-F)*(1-metalness)*base/Math.PI+F*spec)
-   const indirect=base*(1-metalness)*(daylight?.24:.13)*(1+.14*i)
+   const indirect=base*(1-metalness)*((daylight?.19:.092)+.22*ambient[i])
    const reflection=sky[i]*(F0+(1-F0)*(1-nv)**5)*(1-.8*roughness)
    const v=direct+indirect+reflection
-   return Math.round(255*Math.pow(v<.72?v:.72+.28*(1-Math.exp(-3.57*(v-.72))),1/2.2))
+   return grade(v,i)
   })
   const out='rgb('+color.join(',')+')'
   if(key)cache.set(key,out)
@@ -207,11 +337,11 @@ function facade(n,bays,N,end,curtain,shade,V){
  const wall=shade('#e6e7e3','wall',N)
  const reflection=2*dot3(N,V)*N[0]-V[0]
  const band=Math.round(5*reflection),glint=Math.round(5*dot3(N,V))
- const key=[n,bays,wall,end,curtain,band,glint,Math.round(dot3(N,sunDir)*12)].join()
+ const key=[daylight,n,bays,wall,end,curtain,band,glint,Math.round(7*(2*dot3(N,V)*N[1]-V[1])),Math.round(V[2]*8),Math.round(dot3(N,sunDir)*12)].join()
  if(surfaces.has(key))return surfaces.get(key)
  const tile=document.createElement('canvas'),p=tile.getContext('2d')
  tile.width=bays*32;tile.height=n*24
- p.fillStyle=wall;p.fillRect(0,0,tile.width,tile.height)
+ p.fillStyle=p.createPattern(materialTile('concrete',wall),'repeat')||wall;p.fillRect(0,0,tile.width,tile.height)
  const frame=shade('#465468','steel',N),rail=shade('#cbd3da','steel',N)
  const glass=Array.from({length:6},(_,i)=>shade('#86bce3',[.7,.1+i*.02],N))
  for(let j=0;j<bays;j++)for(let i=0;i<n;i++){
@@ -312,8 +442,12 @@ function mountainGPU(){
    cut+=depth*(v*v-.23);
    scale*=.5;depth*=.46;
   }
+  // Store canopy and mineral detail in the two spare channels.
+  vec2 fine=p/7.;
+  float grain=fract(52.982*fract(dot(floor(p),vec2(.06711,.005837))));
+  float canopy=.5+.22*sin(fine.x+sin(fine.y*2.))+.13*cos(fine.y*2.31+fine.x)+.15*grain;
   float packedH=floor(clamp(h-cut*mask,0.,112.)*65535./112.+.5);
-  result=vec4(floor(packedH/256.),mod(packedH,256.),0.,255.)/255.;
+  result=vec4(floor(packedH/256.),mod(packedH,256.),255.*canopy,255.*grain)/255.;
  }`)
  const tex=gl.createTexture(),fb=gl.createFramebuffer()
  gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -348,6 +482,7 @@ function mountainGPU(){
  in vec2 uv;
  out vec4 result;
  uniform int stepSize;
+ uniform float daylightStrength;
  void main(){
   ivec2 p=ivec2(uv+.5);
   float h=heightAt(p);
@@ -356,9 +491,16 @@ function mountainGPU(){
   vec3 n=normalize(vec3(heightAt(p-dx)-heightAt(p+dx),heightAt(p-dy)-heightAt(p+dy),2.*float(stepSize)));
   float sun=max(0.,dot(n,normalize(vec3(-.68,.48,.76))));
   float cavity=clamp((heightAt(p+dx*3)+heightAt(p-dx*3)+heightAt(p+dy*3)+heightAt(p-dy*3)-4.*h)/float(stepSize),0.,2.);
-  float grey=clamp(.54+.44*sun-.055*cavity,.42,.98);
+  vec2 detail=texelFetch(terrain,clamp(p,ivec2(0),ivec2(1024)),0).ba;
+  float granite=smoothstep(.09,.23,1.-n.z+.043*(detail.y-.5));
+  vec3 leaves=mix(vec3(.105,.235,.17),vec3(.51,.64,.305),detail.x);
+  vec3 rock=mix(vec3(.44,.44,.41),vec3(.82,.79,.725),detail.y);
+  vec3 base=mix(leaves,rock,granite);
+  vec3 day=base*(vec3(.49,.55,.65)+sun*vec3(.64,.58,.5))*(1.-.095*cavity);
+  vec3 night=base*vec3(.28,.41,.60)*(.57+.43*sun);
+  vec3 color=mix(night,day,daylightStrength);
   float alpha=smoothstep(0.,1.4,h);
-  result=vec4(vec3(grey*alpha),alpha);
+  result=vec4(color*alpha,alpha);
  }`)
  gl.useProgram(mesh);gl.enable(gl.DEPTH_TEST)
  const grids=new Map()
@@ -380,6 +522,7 @@ function mountainGPU(){
   gl.viewport(0,0,size,size);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform4f(gl.getUniformLocation(mesh,'camera'),c,s,tilt,1/560)
   gl.uniform1i(gl.getUniformLocation(mesh,'cells'),cells)
+  gl.uniform1f(gl.getUniformLocation(mesh,'daylightStrength'),daylight?1:0)
   gl.uniform1i(gl.getUniformLocation(mesh,'stepSize'),size<384?3:size<768?2:1)
   gl.drawElements(gl.TRIANGLES,cells*cells*6,gl.UNSIGNED_INT,0)
   ctx.drawImage(layer,x-560*u,y-560*u,1120*u,1120*u)
@@ -416,13 +559,15 @@ function mountainCPU(){
   if(!i||!j)continue
   const quad=[grid[k-66],grid[k-65],grid[k],grid[k-1]]
   if(!quad.some(p=>p[2]>.1))continue
-  const light=Math.round(138+110*Math.max(0,dot3(normal(quad[0],quad[1],quad[3]),sunDir)))
-  faces.push([quad,'rgb('+light+','+light+','+light+')'])
+  const N=normal(quad[0],quad[1],quad[3]),light=Math.max(0,dot3(N,sunDir))
+  const tint=N[2]<.87?[178,171,159]:[84,129,76]
+  faces.push([quad,...[true,false].map(day=>'rgb('+tint.map((v,i)=>Math.round(v*(.54+.58*light)*(day?1:[.3,.43,.61][i]))).join(',')+')')])
  }
  return (ctx,x,y,u,d,c,s,tilt)=>{
   const up=Math.sqrt(1-tilt*tilt)
   ctx.save();ctx.lineWidth=.65
-  for(const [quad,color] of faces){
+  for(const [quad,lit,dark] of faces){
+   const color=daylight?lit:dark
    ctx.beginPath()
    for(const [a,b,z] of quad)ctx.lineTo(x+u*(a*c-b*s),y+u*((a*s+b*c)*tilt-z*up))
    ctx.closePath();ctx.strokeStyle=ctx.fillStyle=color;ctx.fill();ctx.stroke()
@@ -440,40 +585,7 @@ function drawMountain(...args){
   relief(...args)
  }
 }
-// Neutral clay study. Retain the original materials for the colour version.
-function clayLight(hex,material='paving',N=vertical){
- if(typeof hex!=='string'||!/^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(hex))return hex
- const albedo=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16)
- const tone=((albedo>>16)+((albedo>>8)&255)+(albedo&255))/765
- const value=Math.round((133+103*Math.max(0,dot3(N,sunDir)))*(.72+.28*tone))
- return 'rgb('+value+','+value+','+value+')'
-}
-function clayFacade(n,bays,N,end,curtain){
- const grey=clayLight('#f4f4f4','wall',N),key=['study',n,bays,grey,end,curtain].join()
- if(surfaces.has(key))return surfaces.get(key)
- const tile=document.createElement('canvas'),p=tile.getContext('2d')
- tile.width=bays*32;tile.height=n*24
- p.fillStyle=grey;p.fillRect(0,0,tile.width,tile.height)
- for(let i=0;i<n;i++){
-  const y=i*24
-  for(let j=0;j<bays;j++){
-   if(end&&!curtain&&j>0)continue
-   const x=j*32+(curtain?1:3),w=curtain?30:26
-   p.fillStyle='#11111142';p.fillRect(x,y+3,w,16)
-   p.fillStyle='#1111114a';p.fillRect(x,y+3,w,3);p.fillRect(x,y+5,2,14)
-   p.fillStyle='#ffffff73';p.fillRect(x+w/2,y+4,1.5,15)
-  }
-  p.fillStyle='#ffffff96';p.fillRect(0,y+19,tile.width,2)
-  p.fillStyle='#00000042';p.fillRect(0,y+21,tile.width,3)
- }
- if(surfaces.size>=100)surfaces.delete(surfaces.keys().next().value)
- surfaces.set(key,tile)
- return tile
-}
-
-const clayStudy=true
 function paint(){
- const daylight=clayStudy||isSeoulDay(Date.now())
  const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(devicePixelRatio,2)
  if(!w||!h)return
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
@@ -489,8 +601,22 @@ function paint(){
  const u=view===1&&zoom>=.86?Math.min(w/109,h/36)*zoom/4:zoom>=.86?base*zoom:base*.86*Math.pow(fit/(base*.86),far)
  projection.unit=u;projection.tilt=tilt
  const cx=panX+(tx-(narrow?28:0))*(1-far)-49*far,cy=panY+ty*(1-far)-39*far,cz=tz*(1-far)
- const eye=[s*up,c*up,tilt],shade=clayStudy?clayLight:lighting(eye)
+ const eye=[s*up,c*up,tilt],shade=lighting(eye)
+ const patterns=new Map()
  function surface(col){
+  const kind=groundTypes[col]
+  if(kind&&u>1.1){
+   if(patterns.has(col))return patterns.get(col)
+   const type={lawn:'forest',ripples:'water',asphalt:'paving',stone:'paving'}[kind]
+   const base=shade(col,type),tile=materialTile(kind,base)
+   const pattern=g.createPattern(tile,'repeat')
+   if(pattern?.setTransform){
+    const [e,f]=point(0,0),scale=u*(kind==='ripples'?11:kind==='stone'?7:9)/128
+    pattern.setTransform({a:c*scale,b:s*tilt*scale,c:-s*scale,d:c*tilt*scale,e,f})
+    patterns.set(col,pattern);return pattern
+   }
+   return base
+  }
   if(typeof col!=='string'||col.startsWith('rgb'))return col
   if(['#6bb3c9','#88c9da','#328996','#225466','#50afba','#28758a','#111f2c','#d7fbff'].includes(col))return shade(col,'water')
   if(['#665541','#96564a','#673e38'].includes(col))return shade(col,'wood')
@@ -546,7 +672,7 @@ function paint(){
  {
   const road=(col,size,pts)=>line(col,size*1.4,...pts.map(v=>map(...v)))
   g.save();g.lineJoin='round';g.lineCap='round'
-  g.fillStyle='#f6f3ec';g.fillRect(0,0,w,h)
+  g.fillStyle=shade('#f6f3ec');g.fillRect(0,0,w,h)
   // Simplified blocks. Keep the river, parkland and the complex clear.
   for(let i=-16;i<40;i++)for(let j=-11;j<36;j++){
    const X=i*72+16,Y=j*53+13
@@ -1021,7 +1147,7 @@ function paint(){
    if(!n||H*u<4||Math.abs(i-k)<2){
     poly(shade(colors[end?2:1],material,N),v,t,T,V);return
    }
-   const tex=(clayStudy?clayFacade:facade)(n,end?3:Math.max(3,Math.round(L/3)),N,end,curtain,shade,eye)
+   const tex=facade(n,end?3:Math.max(3,Math.round(L/3)),N,end,curtain,shade,eye)
    g.save()
    if(i<k)g.transform((k-i)/tex.width,(l-j)/tex.width,0,H*up*u/tex.height,i,j)
    else g.transform((i-k)/tex.width,(j-l)/tex.width,0,H*up*u/tex.height,k,l)
@@ -1071,7 +1197,7 @@ function paint(){
   }
   if(view===0)labels.push([x,y,H+5,id+'동'])
  }
- if(!clayStudy&&(!regional||!daylight)){
+ if(!regional||!daylight){
   const wash=g.createLinearGradient(0,0,0,h)
   if(daylight){
    wash.addColorStop(0,'#fff5c527');wash.addColorStop(1,'#c4faff0a')
@@ -1080,6 +1206,7 @@ function paint(){
   }
   g.fillStyle=wash;g.fillRect(0,0,w,h)
  }
+ if(!regional)drawSky(g,w,h,angle,tilt)
  queue.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]())
  g.font='600 '+(w<550?9:12)+'px LotteCastle, sans-serif';g.textAlign='center';g.textBaseline='middle'
  if(regional){
@@ -1274,7 +1401,10 @@ new IntersectionObserver(([entry])=>{
  syncSpin()
 }).observe(cv)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-if(new URLSearchParams(location.search).get('view')==='bonghwa'){
+const initialView=new URLSearchParams(location.search).get('view')
+if(initialView==='sky'){
+ stopSpin();elevation=-.47;tz=60;paint()
+}else if(initialView==='bonghwa'){
  $('#places button:last-child').click()
  panX=749;panY=-444;tx=0;ty=0;tz=38;angle=-.38;elevation=-.22
  setZoom(.49)
